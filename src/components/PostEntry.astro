@@ -182,7 +182,9 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
           requestAnimationFrame(() => {
             const margin = parseFloat(getComputedStyle(next!).scrollMarginTop) || 0;
             const top = next!.getBoundingClientRect().top + window.scrollY - margin;
-            window.scrollTo({ top, behavior: 'smooth' });
+            // Instant: collapsing the current entry can remove thousands of px above `next`,
+            // so a smooth scroll would visibly fly back up the page.
+            window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
           });
         }
         return;
