@@ -101,23 +101,6 @@ const isCurrent = (href: string) => {
                 </a>
               ))
             }
-            <button
-              type="button"
-              class="icon-btn refresh-button"
-              id="refresh-button"
-              title={t.refreshTitle}
-              aria-label={t.refresh}
-              data-msg-unavailable={t.offlineUnavailable}
-              data-msg-refreshing={t.refreshing}
-              data-msg-updated={t.updated}
-              data-msg-failed={t.refreshFailed}
-              disabled
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-                <path d="M20 4v7h-7" />
-              </svg>
-            </button>
             <a class="icon-btn" href={`${base}/rss.xml`} aria-label={t.rss}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 11a8 8 0 0 1 8 8" />
@@ -136,7 +119,6 @@ const isCurrent = (href: string) => {
             </button>
           </nav>
         </div>
-        <span class="refresh-status" id="refresh-status" role="status" aria-live="polite"></span>
         <div class="ptr" id="ptr" aria-hidden="true" data-label-pull={t.pullToRefresh} data-label-release={t.releaseToRefresh} data-label-busy={t.refreshing}>
           <svg class="ptr-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <circle cx="12" cy="12" r="8.5" opacity="0.2" />
@@ -181,82 +163,29 @@ const isCurrent = (href: string) => {
         } catch {}
       });
 
-      const refreshButton = document.querySelector<HTMLButtonElement>('#refresh-button');
-      const refreshStatus = document.querySelector<HTMLElement>('#refresh-status');
-      const msg = (key: string) => refreshButton?.dataset[key] ?? '';
-      let statusTimer = 0;
-      // Transient messages fade out; errors and progress stay until replaced.
-      const setStatus = (text: string, transient = false) => {
-        if (!refreshStatus) return;
-        window.clearTimeout(statusTimer);
-        refreshStatus.textContent = text;
-        if (transient) statusTimer = window.setTimeout(() => (refreshStatus.textContent = ''), 4000);
-      };
-
+      // Service worker: network-first pages, cache as offline fallback (see the site's public/sw.js).
+      // Cloudflare Rocket Loader can run this script after `load`, so don't wait for that event.
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker
-            .register(`${import.meta.env.BASE_URL}sw.js`)
-            .then(() => navigator.serviceWorker.ready)
-            .then(() => {
-              if (refreshButton) refreshButton.disabled = false;
-            })
-            .catch(() => {
-              setStatus(msg('msgUnavailable'), true);
-              if (refreshButton) refreshButton.disabled = true;
-            });
-        });
-      } else if (refreshButton) {
-        refreshButton.disabled = true;
+        const register = () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+        if (document.readyState === 'complete') register();
+        else window.addEventListener('load', register);
       }
 
+      // Pages are fetched fresh while online, so refreshing is just a reload.
       let refreshing = false;
-      // Shared by the header button (desktop) and pull-to-refresh (touch).
-      // `report` receives progress text; the button uses the header status line,
-      // pull-to-refresh shows it in its own pill (so there is only one indicator).
-      const runRefresh = async (report: (text: string) => void = (x) => setStatus(x)): Promise<boolean> => {
+      const runRefresh = async (): Promise<boolean> => {
         if (refreshing) return false;
         refreshing = true;
-        if (refreshButton) refreshButton.disabled = true;
-        report(msg('msgRefreshing'));
-        try {
-          if (!('serviceWorker' in navigator)) {
-            location.reload();
-            return true;
-          }
-          const registration = await navigator.serviceWorker.ready;
-          const worker = navigator.serviceWorker.controller || registration.active;
-          if (!worker) throw new Error('Service worker unavailable');
-          const channel = new MessageChannel();
-          const refreshed = new Promise<void>((resolve, reject) => {
-            const timeout = window.setTimeout(() => reject(new Error('Refresh timed out')), 120000);
-            channel.port1.onmessage = (event) => {
-              if (event.data?.progress) {
-                report(`${msg('msgRefreshing')} ${event.data.progress}`);
-                return;
-              }
-              window.clearTimeout(timeout);
-              channel.port1.close();
-              event.data?.ok ? resolve() : reject(new Error('Refresh failed'));
-            };
-          });
-          worker.postMessage({ type: 'REFRESH', url: location.href }, [channel.port2]);
-          await refreshed;
-          report(msg('msgUpdated'));
-          location.reload();
-          return true;
-        } catch {
-          setStatus(msg('msgFailed'), true);
-          if (refreshButton) refreshButton.disabled = false;
-          refreshing = false;
-          return false;
-        }
+        location.reload();
+        return true;
       };
-      refreshButton?.addEventListener('click', () => runRefresh());
 
-      // Pull-to-refresh: drag down from the very top of the page (touch only).
+      // Pull-to-refresh: only in the installed app (standalone PWA), which has no reload button.
+      // In a normal browser tab the browser's own pull-to-refresh / reload is used.
+      const standalone =
+        window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
       const ptr = document.getElementById('ptr');
-      if (ptr && 'ontouchstart' in window) {
+      if (ptr && standalone && 'ontouchstart' in window) {
         const label = ptr.querySelector<HTMLElement>('.ptr-label')!;
         const THRESHOLD = 72;
         const MAX = 110;
@@ -316,7 +245,7 @@ const isCurrent = (href: string) => {
           ptr.classList.add('ptr-snap');
           render(THRESHOLD, 'busy');
           ptr.classList.add('ptr-busy');
-          const ok = await runRefresh(() => {});
+          const ok = await runRefresh();
           if (!ok) {
             ptr.classList.remove('ptr-busy');
             reset();
@@ -530,12 +459,8 @@ const isCurrent = (href: string) => {
   .nav-link[aria-current='page'] {
     color: var(--ink);
   }
-  /* Touch devices refresh by pulling down; the header button stays for mouse users. */
-  @media (hover: none) and (pointer: coarse) {
-    .refresh-button {
-      display: none;
-    }
-    /* No native rubber-band / browser pull-to-refresh at the page edges. */
+  /* Installed app: our pull-to-refresh owns the top edge, so no native rubber-band. */
+  @media (display-mode: standalone) {
     html,
     body {
       overscroll-behavior-y: none;
@@ -586,11 +511,6 @@ const isCurrent = (href: string) => {
     to {
       transform: rotate(360deg);
     }
-  }
-  .refresh-button:disabled {
-    opacity: 0.45;
-    cursor: default;
-    background: transparent;
   }
   .icon-btn {
     width: 44px;
@@ -650,23 +570,6 @@ const isCurrent = (href: string) => {
     .icon-btn {
       width: 40px;
     }
-  }
-  .refresh-status {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    right: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
-    max-width: min(22rem, calc(100vw - 2 * var(--gutter)));
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--rule);
-    border-radius: 8px;
-    background: var(--bg);
-    box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    color: var(--ink-2);
-  }
-  .refresh-status:empty {
-    display: none;
   }
 
   /* Second row of the top bar: current entry / section, opens an index. */
