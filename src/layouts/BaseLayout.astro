@@ -137,6 +137,13 @@ const isCurrent = (href: string) => {
           </nav>
         </div>
         <span class="refresh-status" id="refresh-status" role="status" aria-live="polite"></span>
+        <div class="ptr" id="ptr" aria-hidden="true" data-label-pull={t.pullToRefresh} data-label-release={t.releaseToRefresh} data-label-busy={t.refreshing}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+            <path d="M20 4v7h-7" />
+          </svg>
+          <span class="ptr-label"></span>
+        </div>
       </header>
       <slot name="subbar" />
     </div>
@@ -199,11 +206,18 @@ const isCurrent = (href: string) => {
         refreshButton.disabled = true;
       }
 
-      refreshButton?.addEventListener('click', async () => {
-        if (!refreshButton) return;
-        refreshButton.disabled = true;
+      let refreshing = false;
+      // Shared by the header button (desktop) and pull-to-refresh (touch).
+      const runRefresh = async (): Promise<boolean> => {
+        if (refreshing) return false;
+        refreshing = true;
+        if (refreshButton) refreshButton.disabled = true;
         setStatus(msg('msgRefreshing'));
         try {
+          if (!('serviceWorker' in navigator)) {
+            location.reload();
+            return true;
+          }
           const registration = await navigator.serviceWorker.ready;
           const worker = navigator.serviceWorker.controller || registration.active;
           if (!worker) throw new Error('Service worker unavailable');
@@ -224,11 +238,87 @@ const isCurrent = (href: string) => {
           await refreshed;
           setStatus(msg('msgUpdated'));
           location.reload();
+          return true;
         } catch {
           setStatus(msg('msgFailed'));
-          refreshButton.disabled = false;
+          if (refreshButton) refreshButton.disabled = false;
+          refreshing = false;
+          return false;
         }
-      });
+      };
+      refreshButton?.addEventListener('click', () => runRefresh());
+
+      // Pull-to-refresh: drag down from the very top of the page (touch only).
+      const ptr = document.getElementById('ptr');
+      if (ptr && 'ontouchstart' in window) {
+        const label = ptr.querySelector<HTMLElement>('.ptr-label')!;
+        const THRESHOLD = 72;
+        const MAX = 110;
+        let startY = 0;
+        let startX = 0;
+        let pulling = false;
+        let dist = 0;
+        const render = (d: number, state: 'pull' | 'release' | 'busy') => {
+          ptr.style.transform = `translate(-50%, ${Math.min(d, MAX) - 56}px)`;
+          ptr.style.opacity = String(Math.min(1, d / 40));
+          ptr.dataset.state = state;
+          (ptr.querySelector('svg') as SVGElement).style.transform =
+            state === 'busy' ? '' : `rotate(${Math.min(d / THRESHOLD, 1) * 270}deg)`;
+          label.textContent =
+            (state === 'busy' ? ptr.dataset.labelBusy : state === 'release' ? ptr.dataset.labelRelease : ptr.dataset.labelPull) ?? '';
+        };
+        const reset = () => {
+          ptr.classList.add('ptr-snap');
+          render(0, 'pull');
+          window.setTimeout(() => ptr.classList.remove('ptr-snap'), 250);
+        };
+        window.addEventListener(
+          'touchstart',
+          (e) => {
+            if (refreshing || window.scrollY > 0 || e.touches.length !== 1) return;
+            startY = e.touches[0].clientY;
+            startX = e.touches[0].clientX;
+            pulling = true;
+            dist = 0;
+          },
+          { passive: true }
+        );
+        window.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!pulling) return;
+            const dy = e.touches[0].clientY - startY;
+            const dx = Math.abs(e.touches[0].clientX - startX);
+            if (window.scrollY > 0 || dy <= 0 || dx > dy) {
+              if (dist) reset();
+              dist = 0;
+              if (window.scrollY > 0 || dx > Math.abs(dy)) pulling = false;
+              return;
+            }
+            dist = dy * 0.5; // resistance
+            render(dist, dist >= THRESHOLD ? 'release' : 'pull');
+          },
+          { passive: true }
+        );
+        const end = async () => {
+          if (!pulling) return;
+          pulling = false;
+          if (dist < THRESHOLD) return reset();
+          ptr.classList.add('ptr-snap');
+          render(THRESHOLD, 'busy');
+          ptr.classList.add('ptr-busy');
+          const ok = await runRefresh();
+          if (!ok) {
+            ptr.classList.remove('ptr-busy');
+            reset();
+          }
+        };
+        window.addEventListener('touchend', end);
+        window.addEventListener('touchcancel', () => {
+          dist = 0;
+          end();
+        });
+      }
     </script>
   </body>
 </html>
@@ -430,6 +520,50 @@ const isCurrent = (href: string) => {
   }
   .nav-link[aria-current='page'] {
     color: var(--ink);
+  }
+  /* Touch devices refresh by pulling down; the header button stays for mouse users. */
+  @media (hover: none) and (pointer: coarse) {
+    .refresh-button {
+      display: none;
+    }
+  }
+  .ptr {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 50%;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    transform: translate(-50%, -56px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ptr.ptr-snap {
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+  .ptr svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ptr[data-state='release'] {
+    color: var(--ink);
+  }
+  .ptr.ptr-busy svg {
+    animation: ptr-spin 0.9s linear infinite;
+  }
+  @keyframes ptr-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
   .refresh-button:disabled {
     opacity: 0.45;
