@@ -4,6 +4,7 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ListenButton from '../components/ListenButton.astro';
 import ListenCloud from '../components/ListenCloud.astro';
+import ShareButton from '../components/ShareButton.astro';
 import FeedbackButtons from '../components/FeedbackButtons.astro';
 import EntrySide from '../components/EntrySide.astro';
 import PostBar from '../components/PostBar.astro';
@@ -82,7 +83,10 @@ const sections = headings.filter((h) => h.depth === 2);
 
       <h1 id="post-title" class="post-title entry-title">{title}</h1>
       {showDek && <p class="post-dek entry-dek">{panguSpace(post.data.description)}</p>}
-      {site.features.listen === 'cloud' ? <ListenCloud slug={post.id} /> : site.features.listen && <ListenButton />}
+      <div class="post-actions">
+        {site.features.listen === 'cloud' ? <ListenCloud slug={post.id} /> : site.features.listen && <ListenButton />}
+        <ShareButton title={post.data.title} url={new URL(`${base}/${post.id}/`, Astro.site ?? Astro.url).href} />
+      </div>
 
       <div class="prose post-body">
         <Content />
@@ -265,6 +269,16 @@ const sections = headings.filter((h) => h.depth === 2);
     font-variant-numeric: tabular-nums;
   }
 
+  .post-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1.75rem;
+  }
+  .post-actions > :global(.listen) {
+    margin: 0;
+  }
   .source-card {
     margin-top: 4rem;
     padding: 1.125rem 1.25rem;

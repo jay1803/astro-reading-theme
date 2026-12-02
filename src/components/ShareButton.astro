@@ -1,0 +1,63 @@
+---
+// Share the current post via the native share sheet (iOS/Android/Safari: navigator.share).
+// Falls back to copying the link where the Web Share API is unavailable.
+import { t } from '../lib/i18n';
+interface Props {
+  title: string;
+  url: string;
+}
+const { title, url } = Astro.props;
+---
+
+<button type="button" class="share-btn" data-share data-title={title} data-url={url} data-label-copied={t.linkCopied} aria-label={t.shareArticle}>
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 15V3.5" />
+    <path d="M7.5 8 12 3.5 16.5 8" />
+    <path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
+  </svg>
+  <span data-share-label>{t.shareArticle}</span>
+</button>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((btn) => {
+    const label = btn.querySelector<HTMLElement>('[data-share-label]')!;
+    const original = label.textContent;
+    btn.addEventListener('click', async () => {
+      const { title = '', url = location.href } = btn.dataset;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, url });
+        } catch {
+          // user dismissed the sheet
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        label.textContent = btn.dataset.labelCopied ?? '';
+        setTimeout(() => (label.textContent = original), 2000);
+      } catch {}
+    });
+  });
+</script>
+
+<style>
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 36px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    cursor: pointer;
+  }
+  .share-btn:hover {
+    color: var(--ink);
+    background: var(--surface);
+  }
+</style>
