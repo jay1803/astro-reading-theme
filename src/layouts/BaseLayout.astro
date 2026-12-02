@@ -208,11 +208,13 @@ const isCurrent = (href: string) => {
 
       let refreshing = false;
       // Shared by the header button (desktop) and pull-to-refresh (touch).
-      const runRefresh = async (): Promise<boolean> => {
+      // `report` receives progress text; the button uses the header status line,
+      // pull-to-refresh shows it in its own pill (so there is only one indicator).
+      const runRefresh = async (report: (text: string) => void = (x) => setStatus(x)): Promise<boolean> => {
         if (refreshing) return false;
         refreshing = true;
         if (refreshButton) refreshButton.disabled = true;
-        setStatus(msg('msgRefreshing'));
+        report(msg('msgRefreshing'));
         try {
           if (!('serviceWorker' in navigator)) {
             location.reload();
@@ -226,7 +228,7 @@ const isCurrent = (href: string) => {
             const timeout = window.setTimeout(() => reject(new Error('Refresh timed out')), 120000);
             channel.port1.onmessage = (event) => {
               if (event.data?.progress) {
-                setStatus(`${msg('msgRefreshing')} ${event.data.progress}`);
+                report(`${msg('msgRefreshing')} ${event.data.progress}`);
                 return;
               }
               window.clearTimeout(timeout);
@@ -236,11 +238,11 @@ const isCurrent = (href: string) => {
           });
           worker.postMessage({ type: 'REFRESH', url: location.href }, [channel.port2]);
           await refreshed;
-          setStatus(msg('msgUpdated'));
+          report(msg('msgUpdated'));
           location.reload();
           return true;
         } catch {
-          setStatus(msg('msgFailed'));
+          setStatus(msg('msgFailed'), true);
           if (refreshButton) refreshButton.disabled = false;
           refreshing = false;
           return false;
@@ -275,7 +277,7 @@ const isCurrent = (href: string) => {
         window.addEventListener(
           'touchstart',
           (e) => {
-            if (refreshing || window.scrollY > 0 || e.touches.length !== 1) return;
+            if (refreshing || window.scrollY > 1 || e.touches.length !== 1) return;
             startY = e.touches[0].clientY;
             startX = e.touches[0].clientX;
             pulling = true;
@@ -289,16 +291,19 @@ const isCurrent = (href: string) => {
             if (!pulling) return;
             const dy = e.touches[0].clientY - startY;
             const dx = Math.abs(e.touches[0].clientX - startX);
-            if (window.scrollY > 0 || dy <= 0 || dx > dy) {
+            if (window.scrollY > 1 || dy <= 0 || (dx > 12 && dx > dy)) {
               if (dist) reset();
               dist = 0;
-              if (window.scrollY > 0 || dx > Math.abs(dy)) pulling = false;
+              // Give up only on a real scroll or a clearly sideways swipe, not on first-move jitter.
+              if (window.scrollY > 1 || (dx > 12 && dx > Math.abs(dy))) pulling = false;
               return;
             }
+            // Our gesture owns this drag: stop the browser's own bounce / pull-to-refresh.
+            if (e.cancelable) e.preventDefault();
             dist = dy * 0.5; // resistance
             render(dist, dist >= THRESHOLD ? 'release' : 'pull');
           },
-          { passive: true }
+          { passive: false }
         );
         const end = async () => {
           if (!pulling) return;
@@ -307,7 +312,7 @@ const isCurrent = (href: string) => {
           ptr.classList.add('ptr-snap');
           render(THRESHOLD, 'busy');
           ptr.classList.add('ptr-busy');
-          const ok = await runRefresh();
+          const ok = await runRefresh((text) => (label.textContent = text));
           if (!ok) {
             ptr.classList.remove('ptr-busy');
             reset();
@@ -525,6 +530,11 @@ const isCurrent = (href: string) => {
   @media (hover: none) and (pointer: coarse) {
     .refresh-button {
       display: none;
+    }
+    /* No native rubber-band / browser pull-to-refresh at the page edges. */
+    html,
+    body {
+      overscroll-behavior-y: none;
     }
   }
   .ptr {
