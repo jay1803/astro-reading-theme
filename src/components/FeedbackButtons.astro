@@ -158,10 +158,19 @@ const p = Astro.props;
     color: var(--ink-3);
   }
   .feedback[hidden] { display: none; }
+  /* All pill buttons share one fixed height (same 36px as 朗读/分享). */
+  .feedback-btn,
+  .feedback-read {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    line-height: 1;
+  }
   .feedback-btn {
     font-size: 1.1rem;
-    line-height: 1;
-    padding: 0.4rem 0.6rem;
+    padding: 0 0.7rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
     background: transparent;
@@ -171,7 +180,7 @@ const p = Astro.props;
   }
   .feedback-read {
     margin-left: 0.25rem;
-    padding: 0.4rem 0.8rem;
+    padding: 0 0.875rem;
     border: 1px solid var(--rule-strong);
     border-radius: 999px;
     background: transparent;
@@ -195,7 +204,9 @@ const p = Astro.props;
   .feedback-reason input {
     flex: 1;
     min-width: 0;
-    padding: 0.4rem 0.6rem;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 0.6rem;
     border: 1px solid var(--rule-strong);
     border-radius: 6px;
     background: var(--bg);
@@ -203,7 +214,9 @@ const p = Astro.props;
     font: inherit;
   }
   .feedback-save {
-    padding: 0.4rem 0.8rem;
+    box-sizing: border-box;
+    height: 36px;
+    padding: 0 0.8rem;
     border: 1px solid var(--rule-strong);
     border-radius: 6px;
     background: var(--surface);

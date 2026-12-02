@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import rehypeReading from './src/lib/rehype-reading.mjs';
+import remarkCjkFriendly from 'remark-cjk-friendly';
 
 /**
  * @typedef {Object} ThemeConfig
@@ -74,8 +75,10 @@ export default function readingTheme(user) {
         const isTheme = (id) => id && id.startsWith(themeSrc + path.sep);
         const stripQuery = (id) => id.split('?')[0];
         updateConfig({
-          // Appended after the site's own rehype plugins (Astro concatenates arrays on merge).
-          markdown: { rehypePlugins: [rehypeReading] },
+          // Appended after the site's own plugins (Astro concatenates arrays on merge).
+          // remark-cjk-friendly: let **…** open/close next to CJK punctuation, e.g. 称为**「X」**：
+          // (plain CommonMark refuses because 「 sits between a letter and the delimiter).
+          markdown: { remarkPlugins: [remarkCjkFriendly], rehypePlugins: [rehypeReading] },
           vite: {
             plugins: [
               {
