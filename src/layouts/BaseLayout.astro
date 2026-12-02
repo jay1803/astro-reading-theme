@@ -138,7 +138,11 @@ const isCurrent = (href: string) => {
         </div>
         <span class="refresh-status" id="refresh-status" role="status" aria-live="polite"></span>
         <div class="ptr" id="ptr" aria-hidden="true" data-label-pull={t.pullToRefresh} data-label-release={t.releaseToRefresh} data-label-busy={t.refreshing}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="ptr-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="8.5" opacity="0.2" />
+            <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" />
+          </svg>
+          <svg class="ptr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20 11a8 8 0 1 0-2.3 5.7" />
             <path d="M20 4v7h-7" />
           </svg>
@@ -264,7 +268,7 @@ const isCurrent = (href: string) => {
           ptr.style.transform = `translate(-50%, ${Math.min(d, MAX) - 56}px)`;
           ptr.style.opacity = String(Math.min(1, d / 40));
           ptr.dataset.state = state;
-          (ptr.querySelector('svg') as SVGElement).style.transform =
+          (ptr.querySelector('.ptr-arrow') as SVGElement).style.transform =
             state === 'busy' ? '' : `rotate(${Math.min(d / THRESHOLD, 1) * 270}deg)`;
           label.textContent =
             (state === 'busy' ? ptr.dataset.labelBusy : state === 'release' ? ptr.dataset.labelRelease : ptr.dataset.labelPull) ?? '';
@@ -312,7 +316,7 @@ const isCurrent = (href: string) => {
           ptr.classList.add('ptr-snap');
           render(THRESHOLD, 'busy');
           ptr.classList.add('ptr-busy');
-          const ok = await runRefresh((text) => (label.textContent = text));
+          const ok = await runRefresh(() => {});
           if (!ok) {
             ptr.classList.remove('ptr-busy');
             reset();
@@ -567,8 +571,16 @@ const isCurrent = (href: string) => {
   .ptr[data-state='release'] {
     color: var(--ink);
   }
-  .ptr.ptr-busy svg {
-    animation: ptr-spin 0.9s linear infinite;
+  .ptr .ptr-spinner {
+    display: none;
+  }
+  .ptr.ptr-busy .ptr-arrow {
+    display: none;
+  }
+  .ptr.ptr-busy .ptr-spinner {
+    display: block;
+    transform-origin: 50% 50%;
+    animation: ptr-spin 0.8s linear infinite;
   }
   @keyframes ptr-spin {
     to {
