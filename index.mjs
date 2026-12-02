@@ -20,10 +20,12 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
  * @property {string} [manifestDescription] PWA manifest description
  * @property {{label:string, href:string}[]} [nav]  Header links, hrefs relative to base (e.g. '/about/')
  * @property {{label:string, href:string}} [footerLink]
- * @property {{stats?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean}} [features]
+ * @property {{stats?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
  *           stats page; category/author/domain browse pages; read-aloud on post pages (true = browser voices,
  *           'cloud' = neural voice via the site's `POST /api/tts`, see ListenCloud.astro);
- *           feedback = owner-only 👍/👎 (needs the site to provide `/api/vote`, see FeedbackButtons.astro)
+ *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
+ *           Server side for listen:'cloud' / feedback / markRead: re-export `astro-reading-theme/server/*`
+ *           from the site's `functions/api/` (see server/README.md).
  * @property {Record<string,string>} [overrides]  Replace theme files with site files. Keys are paths relative to
  *           the theme's `src/` (e.g. 'components/PostEntry.astro', 'pages/[...slug].astro', 'lib/feed.ts'),
  *           values are site paths relative to the project root. Works for injected routes and for
@@ -44,7 +46,7 @@ export function resolveConfig(user) {
     overrides: {},
     ...user,
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
-    features: { stats: false, category: true, author: true, domain: true, listen: true, feedback: false, ...(user.features ?? {}) },
+    features: { stats: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
   };
 }
 

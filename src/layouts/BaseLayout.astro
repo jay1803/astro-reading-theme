@@ -48,7 +48,7 @@ const isCurrent = (href: string) => {
       })();
     </script>
     {
-      site.features.feedback && (
+      (site.features.feedback || site.features.markRead) && (
         <script is:inline data-cfasync="false">
           (function () {
             // Owner vote token: capture `#vote-token=...` on ANY page (not just posts), then strip it.
@@ -78,7 +78,7 @@ const isCurrent = (href: string) => {
               v = v.trim();
               if (v) localStorage.setItem('reading-vote-token', v);
               else localStorage.removeItem('reading-vote-token');
-              alert(v ? '已保存，刷新文章页即可看到 👍/👎' : '已移除');
+              alert(v ? '已保存，刷新页面即可看到 👍/👎 和「标记已读」' : '已移除');
               location.reload();
             });
           });

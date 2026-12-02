@@ -1,6 +1,6 @@
 ---
 import { t } from '../lib/i18n';
-// Owner-only 👍/👎 feedback for the curating agent. Hidden for everyone except a
+// Owner-only 👍/👎 feedback (features.feedback) and 「标记已读」 (features.markRead). Hidden for everyone except a
 // browser that holds the vote token (set once by visiting any page with
 // `#vote-token=<token>`; clear with `#vote-token=`). Backed by the site's
 // `/api/vote` endpoint (Cloudflare Pages Function + D1, lives in the site repo).
@@ -12,6 +12,8 @@ interface Props {
   author?: string;
   category?: string;
   description?: string;
+  vote?: boolean;
+  read?: boolean;
 }
 const p = Astro.props;
 ---
@@ -28,14 +30,30 @@ const p = Astro.props;
   data-category={p.category ?? ''}
   data-description={p.description ?? ''}
 >
-  <span class="feedback-label">这篇推荐得怎么样？</span>
-  <button type="button" class="feedback-btn" data-vote="1" aria-pressed="false" aria-label="赞">👍</button>
-  <button type="button" class="feedback-btn" data-vote="-1" aria-pressed="false" aria-label="踩">👎</button>
-  <button type="button" class="feedback-read" data-read aria-pressed="false" data-label-off={t.markRead} data-label-on={t.markedRead}>{t.markRead}</button>
-  <form class="feedback-reason" data-reason hidden>
-    <input type="text" name="reason" maxlength="500" placeholder="为什么？（可选，留空让 agent 自己猜）" />
-    <button type="submit" class="feedback-save">保存</button>
-  </form>
+  {
+    p.vote && (
+      <>
+        <span class="feedback-label">这篇推荐得怎么样？</span>
+        <button type="button" class="feedback-btn" data-vote="1" aria-pressed="false" aria-label="赞">👍</button>
+        <button type="button" class="feedback-btn" data-vote="-1" aria-pressed="false" aria-label="踩">👎</button>
+      </>
+    )
+  }
+  {
+    p.read && (
+      <button type="button" class="feedback-read" data-read aria-pressed="false" data-label-off={t.markRead} data-label-on={t.markedRead}>
+        {t.markRead}
+      </button>
+    )
+  }
+  {
+    p.vote && (
+      <form class="feedback-reason" data-reason hidden>
+        <input type="text" name="reason" maxlength="500" placeholder="为什么？（可选，留空让 agent 自己猜）" />
+        <button type="submit" class="feedback-save">保存</button>
+      </form>
+    )
+  }
   <span class="feedback-status" data-status aria-live="polite"></span>
 </div>
 
@@ -52,96 +70,89 @@ const p = Astro.props;
 
   if (root && token) {
     const d = root.dataset;
-    const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-vote]')];
-    const form = root.querySelector<HTMLFormElement>('[data-reason]')!;
-    const input = form.querySelector<HTMLInputElement>('input')!;
     const status = root.querySelector<HTMLElement>('[data-status]')!;
-    let current = 0;
-
-    const render = () => {
-      // 「标记已读」 toggle: /api/read, mirrored into the feed's collapse cache.
-    const readBtn = root.querySelector<HTMLButtonElement>('[data-read]')!;
-    const renderRead = (on: boolean) => {
-      readBtn.setAttribute('aria-pressed', String(on));
-      readBtn.textContent = (on ? readBtn.dataset.labelOn : readBtn.dataset.labelOff) ?? '';
-    };
-    const readApi = (init?: RequestInit) =>
-      fetch(`/api/read?slug=${encodeURIComponent(d.slug!)}`, {
+    const authed = (path: string, init?: RequestInit) =>
+      fetch(`${path}?slug=${encodeURIComponent(d.slug!)}`, {
         ...init,
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       });
-    readApi()
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v) => v && renderRead(Boolean(v.read)))
-      .catch(() => {});
-    readBtn.addEventListener('click', async () => {
-      const next = readBtn.getAttribute('aria-pressed') !== 'true';
-      status.textContent = '…';
-      const r = await readApi({ method: 'POST', body: JSON.stringify({ read: next }) }).catch(() => null);
-      status.textContent = r?.ok ? '已记录' : `失败${r ? ` (${r.status})` : ''}`;
-      if (!r?.ok) return;
-      renderRead(next);
+    const updateCache = (key: string, on: boolean) => {
       try {
-        const set = new Set<string>(JSON.parse(localStorage.getItem('reading-read') || '[]'));
-        next ? set.add(d.slug!) : set.delete(d.slug!);
-        localStorage.setItem('reading-read', JSON.stringify([...set]));
+        const set = new Set<string>(JSON.parse(localStorage.getItem(key) || '[]'));
+        on ? set.add(d.slug!) : set.delete(d.slug!);
+        localStorage.setItem(key, JSON.stringify([...set]));
       } catch {}
-    });
-
-    btns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.vote) === current)));
-      form.hidden = current === 0;
     };
-    const api = (init?: RequestInit) =>
-      fetch(`/api/vote?slug=${encodeURIComponent(d.slug!)}`, {
-        ...init,
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-    const send = async (vote: number, reason: string) => {
-      status.textContent = '…';
-      const body = {
-        slug: d.slug, title: d.title, source: d.source, domain: d.domain, author: d.author,
-        category: d.category, description: d.description, vote, reason,
+    root.hidden = false;
+
+    // 「标记已读」 toggle (features.markRead): /api/read, mirrored into the feed's collapse cache.
+    const readBtn = root.querySelector<HTMLButtonElement>('[data-read]');
+    if (readBtn) {
+      const renderRead = (on: boolean) => {
+        readBtn.setAttribute('aria-pressed', String(on));
+        readBtn.textContent = (on ? readBtn.dataset.labelOn : readBtn.dataset.labelOff) ?? '';
       };
-      const r = await api({ method: 'POST', body: JSON.stringify(body) }).catch(() => null);
-      status.textContent = r?.ok ? '已记录' : `失败${r ? ` (${r.status})` : ''}`;
-      return r?.ok;
-    };
-
-    api()
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((v) => {
-        root.hidden = false;
-        current = v?.vote ?? 0;
-        input.value = v?.reason ?? '';
-        render();
-      })
-      .catch((s) => {
-        root.hidden = false;
-        status.textContent = s === 401 ? 'token 无效' : '读取失败';
+      authed('/api/read')
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((v) => renderRead(Boolean(v?.read)))
+        .catch((s) => s === 401 && (status.textContent = 'token 无效'));
+      readBtn.addEventListener('click', async () => {
+        const next = readBtn.getAttribute('aria-pressed') !== 'true';
+        status.textContent = '…';
+        const r = await authed('/api/read', { method: 'POST', body: JSON.stringify({ read: next }) }).catch(() => null);
+        status.textContent = r?.ok ? '已记录' : `失败${r ? ` (${r.status})` : ''}`;
+        if (!r?.ok) return;
+        renderRead(next);
+        updateCache('reading-read', next);
       });
+    }
 
-    btns.forEach((b) =>
-      b.addEventListener('click', async () => {
-        const v = Number(b.dataset.vote);
-        const next = current === v ? 0 : v;
-        if (await send(next, next ? input.value.trim() : '')) {
-          current = next;
-          // keep the home feed's collapsed-post cache in sync (see PostEntry.astro)
-          try {
-            const set = new Set<string>(JSON.parse(localStorage.getItem('reading-disliked') || '[]'));
-            next === -1 ? set.add(d.slug!) : set.delete(d.slug!);
-            localStorage.setItem('reading-disliked', JSON.stringify([...set]));
-          } catch {}
-          if (!next) input.value = '';
+    // 👍/👎 (features.feedback): /api/vote, optional reason.
+    const btns = [...root.querySelectorAll<HTMLButtonElement>('[data-vote]')];
+    const form = root.querySelector<HTMLFormElement>('[data-reason]');
+    if (btns.length && form) {
+      const input = form.querySelector<HTMLInputElement>('input')!;
+      let current = 0;
+      const render = () => {
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.vote) === current)));
+        form.hidden = current === 0;
+      };
+      const send = async (vote: number, reason: string) => {
+        status.textContent = '…';
+        const body = {
+          slug: d.slug, title: d.title, source: d.source, domain: d.domain, author: d.author,
+          category: d.category, description: d.description, vote, reason,
+        };
+        const r = await authed('/api/vote', { method: 'POST', body: JSON.stringify(body) }).catch(() => null);
+        status.textContent = r?.ok ? '已记录' : `失败${r ? ` (${r.status})` : ''}`;
+        return r?.ok;
+      };
+      authed('/api/vote')
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((v) => {
+          current = v?.vote ?? 0;
+          input.value = v?.reason ?? '';
           render();
-          if (next) input.focus();
-        }
-      })
-    );
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (current) send(current, input.value.trim());
-    });
+        })
+        .catch((s) => (status.textContent = s === 401 ? 'token 无效' : '读取失败'));
+      btns.forEach((b) =>
+        b.addEventListener('click', async () => {
+          const v = Number(b.dataset.vote);
+          const next = current === v ? 0 : v;
+          if (await send(next, next ? input.value.trim() : '')) {
+            current = next;
+            updateCache('reading-disliked', next === -1); // feed collapse cache (PostEntry.astro)
+            if (!next) input.value = '';
+            render();
+            if (next) input.focus();
+          }
+        })
+      );
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (current) send(current, input.value.trim());
+      });
+    }
   }
 </script>
 

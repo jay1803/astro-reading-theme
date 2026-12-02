@@ -32,6 +32,7 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
   aria-labelledby={`t-${post.id}`}
   data-entry
   data-slug={post.id}
+  data-owner-collapse={site.features.feedback || site.features.markRead ? '' : undefined}
   data-num={numLabel}
   data-title={title}
   data-minutes={t.minutes(minutes)}
@@ -80,7 +81,7 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
         )
       }
       <a href={permalink}>{t.permalink}</a>
-      <button type="button" class="entry-markread" data-markread hidden>{t.markRead}</button>
+      {site.features.markRead && <button type="button" class="entry-markread" data-markread hidden>{t.markRead}</button>}
     </p>
   </div>
 
@@ -135,7 +136,7 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
     });
   };
   const token = localStorage.getItem(TOKEN_KEY);
-  if (token && document.querySelector('.entry[data-slug]')) {
+  if (token && document.querySelector('.entry[data-owner-collapse]')) {
     applyCollapsed();
     fetch('/api/collapsed', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))

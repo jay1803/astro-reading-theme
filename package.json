@@ -13,12 +13,15 @@
     "./rehype-reading": "./src/lib/rehype-reading.mjs",
     "./virtual": {
       "types": "./virtual.d.ts"
-    }
+    },
+    "./server/*": "./server/*"
   },
   "files": [
     "index.mjs",
     "src",
-    "virtual.d.ts"
+    "virtual.d.ts",
+    "server",
+    "migrations"
   ],
   "peerDependencies": {
     "astro": "^5.18.2"
