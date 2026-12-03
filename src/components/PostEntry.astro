@@ -33,6 +33,7 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
   data-entry
   data-slug={post.id}
   data-owner-collapse={site.features.feedback || site.features.markRead ? '' : undefined}
+  data-n={num}
   data-num={numLabel}
   data-title={title}
   data-minutes={t.minutes(minutes)}

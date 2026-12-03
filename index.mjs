@@ -109,6 +109,7 @@ export default function readingTheme(user) {
           ['/offline', 'offline.astro'],
           ['/manifest.webmanifest', 'manifest.webmanifest.ts'],
           ['/offline-manifest.json', 'offline-manifest.json.ts'],
+          ['/feed-index/[chunk].json', 'feed-index/[chunk].json.ts'],
           ['/rss.xml', 'rss.xml.js'],
         ];
         if (f.stats) routes.push(['/stats', 'stats.astro']);

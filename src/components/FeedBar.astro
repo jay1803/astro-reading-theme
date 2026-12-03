@@ -4,14 +4,18 @@
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { readingMinutes } from '../lib/readingTime';
 import { t, entryNumber } from '../lib/i18n';
+import { base } from '../lib/base';
 
 interface Props {
   entries: { post: { id: string; data: { title: string } }; num: number }[];
   total: number;
+  /** Load the full post index (/feed-index/N.json) into the panel as it scrolls. Main feed only. */
+  fullIndex?: boolean;
 }
-const { entries, total } = Astro.props;
+const { entries, total, fullIndex = false } = Astro.props;
 const items = entries.map(({ post, num }) => ({
   id: `p-${post.id}`,
+  n: num,
   num: entryNumber(num),
   title: panguSpace(post.data.title),
   minutes: t.minutes(readingMinutes(post.id)),
@@ -22,7 +26,13 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
 
 {
   first && (
-    <div class="subbar" data-feedbar data-total={total} data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)}>
+    <div
+      class="subbar"
+      data-feedbar
+      data-index-url={fullIndex ? `${base}/feed-index/` : undefined}
+      data-base={base}
+      
+      data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)}>
       <div class="subbar-inner">
         <button type="button" class="subbar-btn" aria-expanded="false" aria-controls="feed-index" data-bar-toggle>
           <span class="subbar-badge" data-bar-num>{first.num}</span>
@@ -37,10 +47,17 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
       </div>
       <div class="subbar-panel" id="feed-index" hidden data-bar-panel>
         <div class="subbar-panel-inner">
-          <p class="subbar-label" data-bar-label>{label}</p>
+          <div class="subbar-panel-head">
+            <p class="subbar-label" data-bar-label>{label}</p>
+            <button type="button" class="subbar-close" data-bar-close aria-label={t.close}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
           <ul class="idx-list" data-bar-list>
             {items.map((item, i) => (
-              <li>
+              <li data-n={item.n}>
                 <a class="idx-link" href={`#${item.id}`} data-target={item.id} aria-current={i === 0 ? 'true' : undefined}>
                   <span class="idx-num">{item.num}</span>
                   <span class="idx-title">{item.title}</span>
@@ -49,6 +66,7 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
               </li>
             ))}
           </ul>
+          <p class="idx-more" data-bar-more hidden>{t.loading}</p>
         </div>
       </div>
     </div>
@@ -66,13 +84,34 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
     const label = bar.querySelector<HTMLElement>('[data-bar-label]')!;
     const total = Number(bar.dataset.total || 0);
 
+    const more = bar.querySelector<HTMLElement>('[data-bar-more]')!;
+    const mobile = window.matchMedia('(max-width: 720px)');
     const setOpen = (open: boolean) => {
       toggle.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
+      // Full-screen sheet on phones: keep the page behind it from scrolling.
+      document.documentElement.classList.toggle('idx-sheet-open', open && mobile.matches);
+      if (open) {
+        markCollapsed();
+        // Centre the current entry inside the panel (scrollIntoView would also move the page).
+        const cur = list.querySelector<HTMLElement>('[aria-current="true"]');
+        if (cur) panel.scrollTop += cur.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientHeight / 2;
+        loadMore();
+      }
     };
     toggle.addEventListener('click', () => setOpen(panel.hidden));
+    bar.querySelector('[data-bar-close]')?.addEventListener('click', () => setOpen(false));
     list.addEventListener('click', (event) => {
-      if ((event.target as Element).closest('a')) setOpen(false);
+      const a = (event.target as Element).closest<HTMLAnchorElement>('a[data-target]');
+      if (!a) return;
+      // Entry already in the feed: scroll to it; otherwise the link opens the post page.
+      const el = document.getElementById(a.dataset.target!);
+      if (el) {
+        event.preventDefault();
+        el.scrollIntoView({ block: 'start' });
+        history.replaceState(null, '', `#${a.dataset.target}`);
+      }
+      setOpen(false);
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !panel.hidden) {
@@ -83,6 +122,85 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
     document.addEventListener('click', (event) => {
       if (!panel.hidden && !bar.contains(event.target as Node)) setOpen(false);
     });
+
+    // Index rows, kept sorted by entry number (newest first) whichever source adds them.
+    const makeItem = (id: string, n: number, num: string, title: string, minutes: string, href: string) => {
+      const li = document.createElement('li');
+      li.dataset.n = String(n);
+      const a = document.createElement('a');
+      a.className = 'idx-link';
+      a.href = href;
+      a.dataset.target = id;
+      for (const [cls, text] of [['idx-num', num], ['idx-title', title], ['idx-meta', minutes]]) {
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = text;
+        a.append(span);
+      }
+      li.append(a);
+      return li;
+    };
+    const insertItem = (li: HTMLLIElement) => {
+      if (list.querySelector(`a[data-target="${CSS.escape(li.firstElementChild!.getAttribute('data-target')!)}"]`)) return;
+      const n = Number(li.dataset.n);
+      const last = list.lastElementChild as HTMLElement | null;
+      if (!last || Number(last.dataset.n) > n) return list.append(li);
+      const after = Array.from(list.children as HTMLCollectionOf<HTMLElement>).find((x) => Number(x.dataset.n) < n);
+      list.insertBefore(li, after ?? null);
+    };
+    const updateLabel = () => {
+      const loaded = list.children.length;
+      label.textContent =
+        loaded < total
+          ? (bar.dataset.loadedTpl ?? '').replace('{a}', loaded.toLocaleString()).replace('{n}', total.toLocaleString())
+          : bar.dataset.totalLabel ?? '';
+    };
+    // Dim posts the owner has 👎'd or marked read (same caches the feed uses).
+    const markCollapsed = () => {
+      const set = new Set<string>();
+      for (const k of ['reading-disliked', 'reading-read']) {
+        try {
+          JSON.parse(localStorage.getItem(k) || '[]').forEach((s: string) => set.add(`p-${s}`));
+        } catch {}
+      }
+      list.querySelectorAll<HTMLAnchorElement>('a[data-target]').forEach((a) => a.classList.toggle('is-done', set.has(a.dataset.target!)));
+    };
+
+    // Full index, loaded chunk by chunk as the panel scrolls (home feed only).
+    const indexUrl = bar.dataset.indexUrl;
+    let nextChunk = 1;
+    let chunks = Infinity;
+    let loadingIndex = false;
+    const loadMore = async () => {
+      if (!indexUrl || loadingIndex || nextChunk > chunks) return;
+      loadingIndex = true;
+      more.hidden = false;
+      try {
+        const r = await fetch(`${indexUrl}${nextChunk}.json`);
+        if (!r.ok) throw new Error(String(r.status));
+        const d = await r.json();
+        chunks = d.chunks;
+        nextChunk++;
+        const base = bar.dataset.base ?? '';
+        for (const [slug, n, num, title, minutes] of d.items) insertItem(makeItem(`p-${slug}`, n, num, title, minutes, `${base}/${slug}/`));
+        updateLabel();
+        markCollapsed();
+      } catch {
+        // try again on the next scroll
+      } finally {
+        loadingIndex = false;
+        more.hidden = nextChunk > chunks;
+      }
+      // Panel still not scrollable / sentinel still visible: keep going.
+      if (!panel.hidden && panel.scrollHeight - panel.scrollTop - panel.clientHeight < 600) loadMore();
+    };
+    panel.addEventListener(
+      'scroll',
+      () => {
+        if (panel.scrollHeight - panel.scrollTop - panel.clientHeight < 600) loadMore();
+      },
+      { passive: true }
+    );
 
     const entries = () => Array.from(document.querySelectorAll<HTMLElement>('[data-entry]'));
     let currentId = '';
@@ -135,30 +253,12 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
     document.addEventListener('feed:append', (event) => {
       const added = ((event as CustomEvent).detail?.entries ?? []) as HTMLElement[];
       for (const el of added) {
-        if (!el.id || list.querySelector(`a[data-target="${CSS.escape(el.id)}"]`)) continue;
-        const li = document.createElement('li');
-        const a = document.createElement('a');
-        a.className = 'idx-link';
-        a.href = `#${el.id}`;
-        a.dataset.target = el.id;
-        for (const [cls, text] of [
-          ['idx-num', el.dataset.num ?? ''],
-          ['idx-title', el.dataset.title ?? ''],
-          ['idx-meta', el.dataset.minutes ?? ''],
-        ]) {
-          const span = document.createElement('span');
-          span.className = cls;
-          span.textContent = text;
-          a.append(span);
-        }
-        li.append(a);
-        list.append(li);
+        if (!el.id) continue;
+        const n = Number(el.dataset.n || String(el.dataset.num ?? '').replace(/\D/g, ''));
+        insertItem(makeItem(el.id, n, el.dataset.num ?? '', el.dataset.title ?? '', el.dataset.minutes ?? '', `#${el.id}`));
       }
-      const loaded = list.querySelectorAll('li').length;
-      label.textContent =
-        loaded < total
-          ? (bar.dataset.loadedTpl ?? '').replace('{a}', String(loaded)).replace('{n}', String(total))
-          : bar.dataset.totalLabel ?? '';
+      updateLabel();
+      markCollapsed();
       update();
     });
   }

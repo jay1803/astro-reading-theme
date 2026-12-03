@@ -715,6 +715,84 @@ const isCurrent = (href: string) => {
     font-size: 0.8125rem;
     color: var(--ink-3);
   }
+  .subbar-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .subbar-close {
+    display: none;
+    width: 40px;
+    height: 40px;
+    margin-right: -8px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .subbar-close svg {
+    width: 20px;
+    height: 20px;
+  }
+  .idx-link.is-done .idx-title {
+    opacity: 0.55;
+  }
+  .idx-more {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .idx-more[hidden] {
+    display: none;
+  }
+  /* Phones: the index opens as a full-screen sheet. */
+  @media (max-width: 720px) {
+    .subbar-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      max-height: none;
+      height: 100dvh;
+      border-top: 0;
+      background: var(--bg);
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subbar-panel-inner {
+      padding-top: 0;
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    .subbar-panel-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      margin: 0 calc(-1 * var(--gutter));
+      padding: env(safe-area-inset-top, 0px) var(--gutter) 0;
+      min-height: 52px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+    }
+    .subbar-panel-head .subbar-label {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .subbar-close {
+      display: inline-flex;
+    }
+    .idx-link {
+      padding: 13px 0;
+    }
+  }
+  html.idx-sheet-open,
+  html.idx-sheet-open body {
+    overflow: hidden;
+  }
   @media (min-width: 1080px) {
     .subbar--narrow {
       display: none;
