@@ -31,6 +31,7 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
       data-feedbar
       data-index-url={fullIndex ? `${base}/feed-index/` : undefined}
       data-base={base}
+      data-total={total}
       
       data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)}>
       <div class="subbar-inner">
