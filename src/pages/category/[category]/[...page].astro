@@ -31,7 +31,7 @@ const entries = await Promise.all(
 ---
 
 <BaseLayout title={`${category} — ${site.name}`}>
-  <FeedBar slot="subbar" entries={entries} total={page.total} />
+  <FeedBar slot="subbar" entries={entries} total={page.total} filter={{ key: 'category', value: category }} />
   {
     page.currentPage === 1 && (
       <header class="page-head">

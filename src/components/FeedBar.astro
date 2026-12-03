@@ -11,8 +11,11 @@ interface Props {
   total: number;
   /** Load the full post index (/feed-index/N.json) into the panel as it scrolls. Main feed only. */
   fullIndex?: boolean;
+  /** On domain / author / category feeds: keep only index items in this group (implies fullIndex). */
+  filter?: { key: 'domain' | 'author' | 'category'; value: string };
 }
-const { entries, total, fullIndex = false } = Astro.props;
+const { entries, total, filter } = Astro.props;
+const fullIndex = Astro.props.fullIndex || Boolean(filter);
 const items = entries.map(({ post, num }) => ({
   id: `p-${post.id}`,
   n: num,
@@ -31,6 +34,8 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
       data-feedbar
       data-index-url={fullIndex ? `${base}/feed-index/` : undefined}
       data-base={base}
+      data-filter-key={filter?.key}
+      data-filter-value={filter?.value}
       data-total={total}
       
       data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)}>
@@ -169,11 +174,14 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
 
     // Full index, loaded chunk by chunk as the panel scrolls (home feed only).
     const indexUrl = bar.dataset.indexUrl;
+    const filterKey = bar.dataset.filterKey as 'domain' | 'author' | 'category' | undefined;
+    const filterValue = bar.dataset.filterValue ?? '';
+    let matched = 0;
     let nextChunk = 1;
     let chunks = Infinity;
     let loadingIndex = false;
     const loadMore = async () => {
-      if (!indexUrl || loadingIndex || nextChunk > chunks) return;
+      if (!indexUrl || loadingIndex || nextChunk > chunks || list.children.length >= total) return;
       loadingIndex = true;
       more.hidden = false;
       try {
@@ -183,14 +191,24 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
         chunks = d.chunks;
         nextChunk++;
         const base = bar.dataset.base ?? '';
-        for (const [slug, n, num, title, minutes] of d.items) insertItem(makeItem(`p-${slug}`, n, num, title, minutes, `${base}/${slug}/`));
+        for (const [slug, n, num, title, minutes, domain, author, category] of d.items) {
+          if (!filterKey) {
+            insertItem(makeItem(`p-${slug}`, n, num, title, minutes, `${base}/${slug}/`));
+            continue;
+          }
+          if ({ domain, author, category }[filterKey] !== filterValue) continue;
+          // Group feeds number entries within the group (newest = total); the index is newest-first,
+          // so the k-th match is entry total - k.
+          const localN = total - matched++;
+          insertItem(makeItem(`p-${slug}`, localN, String(localN).padStart(3, '0'), title, minutes, `${base}/${slug}/`));
+        }
         updateLabel();
         markCollapsed();
       } catch {
         // try again on the next scroll
       } finally {
         loadingIndex = false;
-        more.hidden = nextChunk > chunks;
+        more.hidden = nextChunk > chunks || list.children.length >= total;
       }
       // Panel still not scrollable / sentinel still visible: keep going.
       if (!panel.hidden && panel.scrollHeight - panel.scrollTop - panel.clientHeight < 600) loadMore();

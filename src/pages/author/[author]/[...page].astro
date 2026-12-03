@@ -38,7 +38,7 @@ const entries = await Promise.all(
 ---
 
 <BaseLayout title={`${displayName} — ${site.name}`}>
-  <FeedBar slot="subbar" entries={entries} total={page.total} />
+  <FeedBar slot="subbar" entries={entries} total={page.total} filter={{ key: 'author', value: Astro.params.author }} />
   {
     page.currentPage === 1 && (
       <header class="page-head">
