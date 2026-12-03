@@ -1,0 +1,51 @@
+---
+import { byDateDesc } from '../../../lib/sort';
+import site from 'virtual:astro-reading-theme/config';
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import InfiniteFeed from '../../../components/InfiniteFeed.astro';
+import FeedBar from '../../../components/FeedBar.astro';
+import { base } from '../../../lib/base';
+import { postTags, tagSlug } from '../../../lib/tags';
+import { t } from '../../../lib/i18n';
+
+export async function getStaticPaths({ paginate }) {
+  const posts = (await getCollection('posts')).sort(byDateDesc);
+  const groups = new Map<string, { name: string; posts: typeof posts }>();
+  for (const post of posts) {
+    for (const tag of postTags(post)) {
+      const slug = tagSlug(tag);
+      if (!slug) continue;
+      const g = groups.get(slug) ?? { name: tag, posts: [] };
+      g.posts.push(post);
+      groups.set(slug, g);
+    }
+  }
+  return [...groups.entries()].flatMap(([tag, g]) =>
+    paginate(g.posts, { params: { tag }, props: { name: g.name }, pageSize: 12 })
+  );
+}
+
+const { page, name } = Astro.props;
+const entries = await Promise.all(
+  page.data.map(async (post, i) => {
+    const { Content, headings } = await render(post);
+    return { post, Content, headings, num: page.total - (page.start + i) };
+  })
+);
+---
+
+<BaseLayout title={`${name} — ${site.name}`}>
+  <FeedBar slot="subbar" entries={entries} total={page.total} />
+  {
+    page.currentPage === 1 && (
+      <header class="page-head">
+        <p class="page-eyebrow">
+          <a href={`${base}/tags/`}>{t.tagsTitle}</a> · {t.inTag(page.total, name)}
+        </p>
+        <h1 class="page-title">{name}</h1>
+      </header>
+    )
+  }
+  <InfiniteFeed entries={entries} nextUrl={page.url.next} total={page.total} />
+</BaseLayout>

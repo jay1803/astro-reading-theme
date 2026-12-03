@@ -1,0 +1,130 @@
+---
+import site from 'virtual:astro-reading-theme/config';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { base } from '../lib/base';
+import { byDateDesc } from '../lib/sort';
+import { postTags, tagHref, tagSlug } from '../lib/tags';
+import { panguSpace } from '../lib/rehype-pangu.mjs';
+import { t } from '../lib/i18n';
+
+const posts = (await getCollection('posts')).sort(byDateDesc);
+// Posts are newest first, so the first few titles seen per tag are its latest entries.
+const rows = new Map<string, { name: string; count: number; latest: { id: string; title: string }[] }>();
+let untagged = 0;
+for (const post of posts) {
+  const tags = postTags(post);
+  if (!tags.length) untagged++;
+  for (const tag of tags) {
+    const slug = tagSlug(tag);
+    if (!slug) continue;
+    const row = rows.get(slug) ?? { name: tag, count: 0, latest: [] };
+    row.count++;
+    if (row.latest.length < 3) row.latest.push({ id: post.id, title: post.data.title });
+    rows.set(slug, row);
+  }
+}
+const tags = [...rows.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+const max = tags.length ? tags[0].count : 0;
+---
+
+<BaseLayout title={`${t.tagsTitle} — ${site.name}`} description={t.tagsDek}>
+  <header class="page-head">
+    <p class="page-eyebrow">{t.tagsTitle}</p>
+    <h1 class="page-title">{t.tagsHeading}</h1>
+    <p class="page-dek">{t.tagsDek}</p>
+  </header>
+
+  <ul class="tag-grid">
+    {
+      tags.map((tag) => (
+        <li class="tag-card">
+          <a class="tag-name" href={tagHref(tag.name)}>
+            <span>{tag.name}</span>
+            <span class="tag-count">{t.entries(tag.count)}</span>
+          </a>
+          <span class="tag-bar" style={`--w: ${max ? (tag.count / max) * 100 : 0}%`} aria-hidden="true" />
+          <ol class="tag-latest">
+            {tag.latest.map((p) => (
+              <li>
+                <a href={`${base}/${p.id}/`}>{panguSpace(p.title)}</a>
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))
+    }
+  </ul>
+  {untagged > 0 && <p class="tag-note">{t.untagged(untagged)}</p>}
+</BaseLayout>
+
+<style>
+  .tag-grid {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+  }
+  .tag-card {
+    padding: 1rem 1.125rem 1.125rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+  }
+  .tag-name {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tag-name:hover span:first-child {
+    text-decoration: underline;
+  }
+  .tag-count {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .tag-bar {
+    display: block;
+    height: 3px;
+    margin: 0.625rem 0 0.75rem;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--ink-3) var(--w), var(--rule) var(--w));
+  }
+  .tag-latest {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .tag-latest li + li {
+    margin-top: 0.375rem;
+  }
+  .tag-latest a {
+    color: var(--ink-2);
+    text-decoration: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tag-latest a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+  .tag-note {
+    margin-top: 2rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--ink-3);
+  }
+</style>

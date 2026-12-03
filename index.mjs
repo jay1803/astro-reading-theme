@@ -20,8 +20,9 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
  * @property {string} [manifestDescription] PWA manifest description
  * @property {{label:string, href:string}[]} [nav]  Header links, hrefs relative to base (e.g. '/about/')
  * @property {{label:string, href:string}} [footerLink]
- * @property {{stats?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
- *           stats page; category/author/domain browse pages; read-aloud on post pages (true = browser voices,
+ * @property {{stats?:boolean, tags?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
+ *           stats page; tags = /tags/ index + per-tag feeds + tag links on entries (frontmatter `tags: string[]`);
+ *           category/author/domain browse pages; read-aloud on post pages (true = browser voices,
  *           'cloud' = neural voice via the site's `POST /api/tts`, see ListenCloud.astro);
  *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
  *           Server side for listen:'cloud' / feedback / markRead: re-export `astro-reading-theme/server/*`
@@ -46,7 +47,7 @@ export function resolveConfig(user) {
     overrides: {},
     ...user,
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
-    features: { stats: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
+    features: { stats: false, tags: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
   };
 }
 
@@ -113,6 +114,10 @@ export default function readingTheme(user) {
           ['/rss.xml', 'rss.xml.js'],
         ];
         if (f.stats) routes.push(['/stats', 'stats.astro']);
+        if (f.tags) {
+          routes.push(['/tags', 'tags.astro']);
+          routes.push(['/tags/[tag]/[...page]', 'tags/[tag]/[...page].astro']);
+        }
         if (f.category) routes.push(['/category/[category]/[...page]', 'category/[category]/[...page].astro']);
         if (f.author) routes.push(['/author/[author]/[...page]', 'author/[author]/[...page].astro']);
         if (f.domain) routes.push(['/domain/[domain]/[...page]', 'domain/[domain]/[...page].astro']);

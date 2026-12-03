@@ -5,6 +5,7 @@ import site from 'virtual:astro-reading-theme/config';
 import { base } from '../lib/base';
 import { t, formatDate } from '../lib/i18n';
 import { slugifyAuthor } from '../lib/author';
+import { tagHref } from '../lib/tags';
 import { isPrivateSourceDomain } from '../lib/domain';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 
@@ -15,6 +16,7 @@ interface Props {
   domain: string | null;
   author?: string;
   source?: string;
+  tags?: string[];
   headings?: { depth: number; slug: string; text: string }[];
   /** Prefix for section links: the permalink in a feed, '' on the post page. */
   tocBase?: string;
@@ -22,7 +24,7 @@ interface Props {
   offset?: string;
 }
 
-const { label, date, minutes, domain, author, source, headings = [], tocBase = '', offset } = Astro.props;
+const { label, date, minutes, domain, author, source, tags = [], headings = [], tocBase = '', offset } = Astro.props;
 const sections = headings.filter((h) => h.depth === 2);
 const showSource = Boolean(domain && source && !isPrivateSourceDomain(domain));
 ---
@@ -49,6 +51,21 @@ const showSource = Boolean(domain && source && !isPrivateSourceDomain(domain));
                 ) : (
                   author
                 )}
+              </dd>
+            </>
+          )
+        }
+        {
+          tags.length > 0 && (
+            <>
+              <dt>{t.metaTags}</dt>
+              <dd>
+                {tags.map((tag, i) => (
+                  <>
+                    {i > 0 && ' · '}
+                    <a class="side-plain" href={tagHref(tag)}>{tag}</a>
+                  </>
+                ))}
               </dd>
             </>
           )

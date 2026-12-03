@@ -4,6 +4,7 @@ import { base } from '../lib/base';
 import { readingMinutes } from '../lib/readingTime';
 import { getDomain, isPrivateSourceDomain } from '../lib/domain';
 import { slugifyAuthor } from '../lib/author';
+import { postTags, tagHref } from '../lib/tags';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { t, formatDate, entryNumber } from '../lib/i18n';
 import EntrySide from './EntrySide.astro';
@@ -11,7 +12,7 @@ import EntrySide from './EntrySide.astro';
 interface Props {
   post: {
     id: string;
-    data: { title: string; date: Date; category: string; description?: string; source?: string; author?: string };
+    data: { title: string; date: Date; category: string; description?: string; source?: string; author?: string; tags?: string[] };
   };
   Content: any;
   num: number;
@@ -24,6 +25,7 @@ const minutes = readingMinutes(post.id);
 const domain = post.data.source ? getDomain(post.data.source) : null;
 const permalink = `${base}/${post.id}/`;
 const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
+const tags = site.features.tags ? postTags(post) : [];
 ---
 
 <article
@@ -64,6 +66,14 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
       }
       <span aria-hidden="true">·</span>
       <span>{t.minutes(minutes)}</span>
+      {
+        tags.map((tag) => (
+          <>
+            <span aria-hidden="true">·</span>
+            <a class="entry-tag" href={tagHref(tag)}>#{tag}</a>
+          </>
+        ))
+      }
     </p>
 
     <h2 class="entry-title" id={`t-${post.id}`}><a href={permalink}>{title}</a></h2>
@@ -93,6 +103,7 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
     domain={domain}
     author={post.data.author}
     source={post.data.source}
+    tags={tags}
     headings={headings}
     tocBase={permalink}
   />

@@ -13,6 +13,7 @@ import { byDateDesc } from '../lib/sort';
 import { readingMinutes } from '../lib/readingTime';
 import { getDomain, isPrivateSourceDomain } from '../lib/domain';
 import { slugifyAuthor } from '../lib/author';
+import { postTags, tagHref } from '../lib/tags';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { isDekRedundant } from '../lib/dedupeDek';
 import { t, formatDate, entryNumber } from '../lib/i18n';
@@ -39,6 +40,7 @@ const domain = post.data.source ? getDomain(post.data.source) : null;
 const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
 const showDek = post.data.description && !isDekRedundant(post.id, post.data.description);
 const sections = headings.filter((h) => h.depth === 2);
+const tags = site.features.tags ? postTags(post) : [];
 ---
 
 <BaseLayout title={`${post.data.title} — ${site.name}`} description={post.data.description}>
@@ -79,6 +81,14 @@ const sections = headings.filter((h) => h.depth === 2);
         <span>{t.minutes(minutes)}</span>
         <span aria-hidden="true">·</span>
         <span>{formatDate(post.data.date)}</span>
+        {
+          tags.map((tag) => (
+            <>
+              <span aria-hidden="true">·</span>
+              <a href={tagHref(tag)}>#{tag}</a>
+            </>
+          ))
+        }
       </p>
 
       <h1 id="post-title" class="post-title entry-title">{title}</h1>
@@ -136,6 +146,7 @@ const sections = headings.filter((h) => h.depth === 2);
       domain={domain}
       author={post.data.author}
       source={post.data.source}
+      tags={tags}
       headings={headings}
       offset="7.5rem"
     />
