@@ -17,6 +17,7 @@ import { postTags, tagHref } from '../lib/tags';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { isDekRedundant } from '../lib/dedupeDek';
 import { t, formatDate, entryNumber } from '../lib/i18n';
+import { articleStructuredData } from '../lib/seo';
 
 export async function getStaticPaths() {
   const posts = (await getCollection('posts')).sort(byDateDesc);
@@ -41,9 +42,18 @@ const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
 const showDek = post.data.description && !isDekRedundant(post.id, post.data.description);
 const sections = headings.filter((h) => h.depth === 2);
 const tags = site.features.tags ? postTags(post) : [];
+const pageUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const article = articleStructuredData(site, { ...post.data, tags: post.data.tags }, pageUrl, showSource);
 ---
 
-<BaseLayout title={`${post.data.title} — ${site.name}`} description={post.data.description}>
+<BaseLayout
+  title={`${post.data.title} — ${site.name}`}
+  description={post.data.description}
+  type="article"
+  publishedAt={post.data.date}
+  structuredData={article}
+  markdown={`/${post.id}/index.html.md`}
+>
   <PostBar slot="subbar" num={numLabel} title={post.data.title} sections={sections} />
 
   <article class="post" aria-labelledby="post-title">

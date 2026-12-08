@@ -30,6 +30,7 @@
     "@astrojs/rss": "^4.0.19",
     "@fontsource-variable/geist": "^5.3.0",
     "remark-cjk-friendly": "^2.3.4",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "@astrojs/sitemap": "^3.7.6"
   }
 }

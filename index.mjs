@@ -7,6 +7,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import rehypeReading from './src/lib/rehype-reading.mjs';
 import remarkCjkFriendly from 'remark-cjk-friendly';
+import sitemap from '@astrojs/sitemap';
 
 /**
  * @typedef {Object} ThemeConfig
@@ -32,6 +33,14 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
  *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
  *           Server side for listen:'cloud' / feedback / markRead: re-export `astro-reading-theme/server/*`
  *           from the site's `functions/api/` (see server/README.md).
+ * @property {{name:string, url?:string}} [owner]  Person who keeps the site: author in JSON-LD (home and posts).
+ * @property {string} [ogImage]            Share image, path relative to base (e.g. '/og.png'); omitted when unset.
+ * @property {boolean} [ogImageLarge]     The share image is a wide card (1200x630 or larger): use the large Twitter card.
+ * @property {{summary?:string, use?:string[], notes?:string[]}} [llms]  Wording for /llms.txt: one-line summary,
+ *           when an agent should use the site, extra notes. The reading instructions and entry lists are generated.
+ * @property {{sitemap?:boolean, robots?:boolean, llms?:boolean, markdown?:boolean}} [agents]
+ *           Search and agent files, all on by default: sitemap-index.xml, robots.txt, llms.txt, and a Markdown copy
+ *           of the home page and every post (<entry>/index.html.md). Turn one off when the site ships its own.
  * @property {Record<string,string>} [overrides]  Replace theme files with site files. Keys are paths relative to
  *           the theme's `src/` (e.g. 'components/PostEntry.astro', 'pages/[...slug].astro', 'lib/feed.ts'),
  *           values are site paths relative to the project root. Works for injected routes and for
@@ -51,6 +60,7 @@ export function resolveConfig(user) {
     footerLink: { label: 'Archive', href: '/' },
     overrides: {},
     ...user,
+    agents: { sitemap: true, robots: true, llms: true, markdown: true, ...(user.agents ?? {}) },
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
     features: { stats: false, tags: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
   };
@@ -82,6 +92,11 @@ export default function readingTheme(user) {
         };
         const isTheme = (id) => id && id.startsWith(themeSrc + path.sep);
         const stripQuery = (id) => id.split('?')[0];
+        const a = config.agents;
+        if (a.sitemap && !astroConfig.integrations.some((i) => i.name === '@astrojs/sitemap')) {
+          // Utility pages stay out of the sitemap.
+          updateConfig({ integrations: [sitemap({ filter: (page) => !/\/offline\/?$/.test(page) })] });
+        }
         updateConfig({
           // Appended after the site's own plugins (Astro concatenates arrays on merge).
           // remark-cjk-friendly: let **…** open/close next to CJK punctuation, e.g. 称为**「X」**：
@@ -126,6 +141,12 @@ export default function readingTheme(user) {
         if (f.category) routes.push(['/category/[category]/[...page]', 'category/[category]/[...page].astro']);
         if (f.author) routes.push(['/author/[author]/[...page]', 'author/[author]/[...page].astro']);
         if (f.domain) routes.push(['/domain/[domain]/[...page]', 'domain/[domain]/[...page].astro']);
+        if (a.robots) routes.push(['/robots.txt', 'agents/robots.txt.ts']);
+        if (a.llms) routes.push(['/llms.txt', 'agents/llms.txt.ts']);
+        if (a.markdown) {
+          routes.push(['/index.html.md', 'agents/home.md.ts']);
+          routes.push(['/[...slug]/index.html.md', 'agents/post.md.ts']);
+        }
         for (const [pattern, file] of routes) injectRoute({ pattern, entrypoint: page(file) });
       },
     },

@@ -31,7 +31,7 @@ const authorCount = new Set(allPosts.map((p) => (p.data.author ? slugifyAuthor(p
 const titleWords = site.name.split(/\s+/).filter(Boolean);
 ---
 
-<BaseLayout title={site.name} description={site.description}>
+<BaseLayout title={site.name} description={site.description} markdown={page.currentPage === 1 ? '/index.html.md' : undefined}>
   <FeedBar slot="subbar" entries={entries} total={page.total} fullIndex />
   {
     page.currentPage === 1 && (

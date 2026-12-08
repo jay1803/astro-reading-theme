@@ -120,3 +120,19 @@ cd ../some-site && npm install --no-save ../astro-reading-theme && npm run dev
 - 0.2.0: `overrides` option; `features.browse` split into `category`/`author`/`domain`; `features.listen`;
   offline manifest follows `nav` instead of hard-coding `/stats/`.
 - 0.1.0: initial extraction.
+
+## Search and agents
+
+On by default (turn parts off with `agents: { sitemap, robots, llms, markdown }`):
+
+- Every page has a canonical URL, Open Graph and Twitter meta; posts are `og:type=article` with a
+  published time. Set `ogImage` (and `ogImageLarge` for a wide card) for a share image.
+- JSON-LD: WebSite + Blog on the home page, an Article on each post that `isBasedOn` the source.
+  Set `owner: { name, url }` to name the person behind the site.
+- `/sitemap-index.xml` (via @astrojs/sitemap, the offline page excluded) and `/robots.txt` pointing to it.
+- `/llms.txt` with wording from `llms: { summary, use, notes }`, plus generated reading paths and entries.
+- A Markdown copy of the home page (`/index.html.md`) and of every post (`/<slug>/index.html.md`), linked as
+  `rel=alternate type=text/markdown`. To serve them for `Accept: text/markdown`, re-export
+  `astro-reading-theme/server/markdown.js` from `functions/_middleware.js` (see server/README.md).
+- Fonts: only Geist's Latin subset is downloaded, preloaded, with `font-display: optional`, so text
+  never jumps when the font arrives; CJK uses the system fonts.
