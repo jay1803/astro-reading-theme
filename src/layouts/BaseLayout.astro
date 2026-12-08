@@ -91,8 +91,27 @@ const isCurrent = (href: string) => {
 
     <div class="topbar">
       <header class="masthead">
-        <div class="masthead-inner">
-          <a class="wordmark" href={`${base}/`}>{site.name}</a>
+        <div class:list={['masthead-inner', { 'has-network': !!site.network }]}>
+          {
+            site.network ? (
+              <>
+                <a class="u-brand" href={site.network.brand.href}>{site.network.brand.label}</a>
+                <nav class="u-nav" aria-label={site.network.brand.label}>
+                  <ul>
+                    {site.network.links.map((l) => (
+                      <li>
+                        <a href={l.href.startsWith('/') ? `${base}${l.href}` : l.href} aria-current={l.current ? 'true' : undefined} lang={l.lang}>
+                          {l.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              </>
+            ) : (
+              <a class="wordmark" href={`${base}/`}>{site.name}</a>
+            )
+          }
           <nav class="masthead-nav" aria-label={t.navLabel}>
             {
               site.nav.map((item) => (
@@ -433,6 +452,84 @@ const isCurrent = (href: string) => {
     color: var(--ink);
     text-decoration: none;
   }
+  /* Shared network bar (config.network): same metrics on every site in the family. */
+  .masthead-inner.has-network {
+    justify-content: flex-start;
+    column-gap: 24px;
+  }
+  .has-network .masthead-nav {
+    margin-left: auto;
+  }
+  .u-brand {
+    min-height: 60px;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .u-nav {
+    order: 3;
+    flex: 1 0 calc(100% + 2 * var(--gutter));
+    margin: 0 calc(-1 * var(--gutter));
+    padding: 0 clamp(10px, 3vw, 22px);
+    border-top: 1px solid var(--rule);
+  }
+  .u-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .u-nav ul::-webkit-scrollbar {
+    display: none;
+  }
+  .u-nav li {
+    flex: none;
+  }
+  .u-nav a {
+    min-height: 44px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.25;
+    color: var(--ink-3);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+  }
+  .u-nav a:hover,
+  .u-nav a[aria-current] {
+    color: var(--ink);
+  }
+  .u-nav a[aria-current] {
+    border-bottom-color: var(--ink);
+  }
+  @media (min-width: 900px) {
+    .u-nav {
+      order: 0;
+      flex: 0 1 auto;
+      margin: 0 0 0 -10px;
+      padding: 0;
+      border-top: 0;
+    }
+    .u-nav a {
+      min-height: 60px;
+    }
+  }
+  /* Below 900px the network tabs take a second row; both rows scroll away and the subbar stays (60 + 1 + 44 + 1 px). */
+  @media (max-width: 899px) {
+    .topbar:has(.has-network) {
+      top: -106px;
+    }
+  }
   .masthead-nav {
     display: flex;
     align-items: center;
@@ -553,6 +650,10 @@ const isCurrent = (href: string) => {
   @media (max-width: 480px) {
     .masthead-inner {
       flex-wrap: nowrap;
+    }
+    .masthead-inner.has-network {
+      flex-wrap: wrap;
+      column-gap: 12px;
     }
     .wordmark {
       min-width: 0;

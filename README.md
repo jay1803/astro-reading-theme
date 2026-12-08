@@ -36,6 +36,10 @@ export default defineConfig({
       tagline: 'every entry links back to its source', // footer
       nav: [{ label: 'About', href: '/about/' }],
       footerLink: { label: 'Archive', href: '/' },
+      // Optional: shared bar for a family of sites. Left side = network brand + tabs (same list on every
+      // site, `current` marks this one); the site's own nav, RSS and theme toggle move to the right.
+      // network: { brand: { label: 'Home', href: 'https://example.com/' },
+      //            links: [{ label: 'Blog', href: 'https://example.com/' }, { label: 'Example', href: '/', current: true }] },
       features: { stats: false, category: true, author: true, domain: true, listen: true },
       overrides: {}, // see below
     }),

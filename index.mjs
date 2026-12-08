@@ -20,6 +20,11 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
  * @property {string} [manifestDescription] PWA manifest description
  * @property {{label:string, href:string}[]} [nav]  Header links, hrefs relative to base (e.g. '/about/')
  * @property {{label:string, href:string}} [footerLink]
+ * @property {{brand:{label:string, href:string}, links:{label:string, href:string, current?:boolean, lang?:string}[]}} [network]
+ *           Optional shared bar for a family of sites: the masthead's left side shows the network brand and
+ *           its tabs (absolute URLs, the same list on every site); `current: true` marks this site's tab.
+ *           The site's own `nav`, RSS and theme toggle stay on the right. `name` still names the site in
+ *           <title>, the home page, manifest and RSS.
  * @property {{stats?:boolean, tags?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
  *           stats page; tags = /tags/ index + per-tag feeds + tag links on entries (frontmatter `tags: string[]`);
  *           category/author/domain browse pages; read-aloud on post pages (true = browser voices,
