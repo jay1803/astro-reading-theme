@@ -28,6 +28,10 @@ const path = Astro.url.pathname;
 const canonical = new URL(path, Astro.site ?? Astro.url).href;
 const metaTitle = panguSpace(title);
 const metaDescription = description ? panguSpace(description) : undefined;
+// Optional cross-site theme cookie (config `sharedTheme`); null keeps the choice in localStorage only.
+const themeCookie = site.sharedTheme
+  ? { name: site.sharedTheme.cookie, attrs: `; Domain=${site.sharedTheme.domain}; Path=/; Max-Age=31536000; SameSite=Lax; Secure` }
+  : null;
 const ogImage = site.ogImage ? new URL(`${base}${site.ogImage}`, Astro.site ?? Astro.url).href : undefined;
 const isHome = path === `${base}/` || path === base;
 const homeData = isHome ? siteStructuredData(site, Astro.site ?? Astro.url, base) : undefined;
@@ -72,15 +76,30 @@ const isCurrent = (href: string) => {
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
     <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="alternate" type="application/rss+xml" title={site.name} href={`${base}/rss.xml`} />
-    <script is:inline>
+    <script is:inline define:vars={{ themeCookie }}>
+      // Saved theme before first paint: the shared cookie (if configured) wins, then localStorage.
+      // 'system' or nothing leaves data-theme unset so the prefers-color-scheme rules apply.
+      // Also re-applied on bfcache restore, e.g. after changing the theme on a sibling site.
       (function () {
-        try {
-          var saved = localStorage.getItem('theme');
-          if (saved === 'light' || saved === 'dark') {
-            document.documentElement.dataset.theme = saved;
-            document.documentElement.style.colorScheme = saved;
+        var root = document.documentElement;
+        function apply() {
+          var t = null;
+          if (themeCookie) {
+            var m = document.cookie.match(new RegExp('(?:^|; )' + themeCookie.name + '=(light|dark|system)(?:;|$)'));
+            if (m) t = m[1];
           }
-        } catch (e) {}
+          if (!t) try { t = localStorage.getItem('theme'); } catch (e) {}
+          if (t === 'light' || t === 'dark') {
+            root.dataset.theme = t;
+            root.style.colorScheme = t;
+          } else {
+            delete root.dataset.theme;
+            root.style.colorScheme = '';
+          }
+        }
+        apply();
+        addEventListener('pageshow', function (e) { if (e.persisted) apply(); });
+        window.__readingTheme = { cookie: themeCookie };
       })();
     </script>
     {
@@ -213,6 +232,8 @@ const isCurrent = (href: string) => {
         const next = current === 'dark' ? 'light' : 'dark';
         root.dataset.theme = next;
         root.style.colorScheme = next;
+        const cookie = (window as { __readingTheme?: { cookie: { name: string; attrs: string } | null } }).__readingTheme?.cookie;
+        if (cookie) document.cookie = `${cookie.name}=${next}${cookie.attrs}`;
         try {
           localStorage.setItem('theme', next);
         } catch {}

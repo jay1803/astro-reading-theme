@@ -40,6 +40,9 @@ export default defineConfig({
       // site, `current` marks this one); the site's own nav, RSS and theme toggle move to the right.
       // network: { brand: { label: 'Home', href: 'https://example.com/' },
       //            links: [{ label: 'Blog', href: 'https://example.com/' }, { label: 'Example', href: '/', current: true }] },
+      // Optional: share the light/dark choice with sibling sites through a parent-domain cookie
+      // ('light' | 'dark' | 'system'); it wins over this site's localStorage and the toggle writes it.
+      // sharedTheme: { cookie: 'site-theme', domain: 'example.com' },
       features: { stats: false, category: true, author: true, domain: true, listen: true },
       overrides: {}, // see below
     }),

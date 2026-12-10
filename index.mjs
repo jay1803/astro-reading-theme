@@ -33,6 +33,10 @@ import sitemap from '@astrojs/sitemap';
  *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
  *           Server side for listen:'cloud' / feedback / markRead: re-export `astro-reading-theme/server/*`
  *           from the site's `functions/api/` (see server/README.md).
+ * @property {{cookie:string, domain:string}} [sharedTheme]  Share the light/dark choice with other sites on the same
+ *           parent domain: a cookie named `cookie` on `domain` (e.g. { cookie: 'maxos-theme', domain: 'maxoxo.me' })
+ *           holding 'light' | 'dark' | 'system' wins over this site's localStorage, and the theme toggle writes it.
+ *           localStorage stays the fallback where the cookie can't be set (localhost, preview hosts).
  * @property {{name:string, url?:string}} [owner]  Person who keeps the site: author in JSON-LD (home and posts).
  * @property {string} [ogImage]            Share image, path relative to base (e.g. '/og.png'); omitted when unset.
  * @property {boolean} [ogImageLarge]     The share image is a wide card (1200x630 or larger): use the large Twitter card.
