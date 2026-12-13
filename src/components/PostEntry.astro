@@ -5,6 +5,7 @@ import { readingMinutes } from '../lib/readingTime';
 import { getDomain, isPrivateSourceDomain } from '../lib/domain';
 import { slugifyAuthor } from '../lib/author';
 import { postTags, tagHref } from '../lib/tags';
+import { seriesHref } from '../lib/series';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { t, formatDate, entryNumber } from '../lib/i18n';
 import EntrySide from './EntrySide.astro';
@@ -12,7 +13,7 @@ import EntrySide from './EntrySide.astro';
 interface Props {
   post: {
     id: string;
-    data: { title: string; date: Date; category: string; description?: string; source?: string; author?: string; tags?: string[] };
+    data: { title: string; date: Date; category: string; description?: string; source?: string; author?: string; tags?: string[]; series?: string; seriesOrder?: number };
   };
   Content: any;
   num: number;
@@ -26,6 +27,7 @@ const domain = post.data.source ? getDomain(post.data.source) : null;
 const permalink = `${base}/${post.id}/`;
 const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
 const tags = site.features.tags ? postTags(post) : [];
+const series = site.features.series && post.data.series ? post.data.series : null;
 ---
 
 <article
@@ -66,6 +68,14 @@ const tags = site.features.tags ? postTags(post) : [];
       }
       <span aria-hidden="true">·</span>
       <span>{t.minutes(minutes)}</span>
+      {
+        series && (
+          <>
+            <span aria-hidden="true">·</span>
+            <a href={seriesHref(series)}>{t.seriesIn(series, post.data.seriesOrder)}</a>
+          </>
+        )
+      }
       {
         tags.map((tag) => (
           <>

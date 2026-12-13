@@ -1,0 +1,129 @@
+---
+import site from 'virtual:astro-reading-theme/config';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { base } from '../../lib/base';
+import { allSeries, seriesMeta, seriesSlug } from '../../lib/series';
+import { panguSpace } from '../../lib/rehype-pangu.mjs';
+import { t, formatDate } from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('posts');
+  return allSeries(posts).map(({ name, posts }) => ({
+    params: { series: seriesSlug(name) },
+    props: { name, posts },
+  }));
+}
+
+const { name, posts } = Astro.props;
+const meta = seriesMeta(name);
+const first = meta.firstOrder ?? 1;
+const byOrder = new Map(posts.filter((p) => p.data.seriesOrder != null).map((p) => [p.data.seriesOrder, p]));
+// With a planned total, show every slot in order; unpublished ones as placeholders.
+const slots = meta.total
+  ? Array.from({ length: meta.total }, (_, i) => ({ order: first + i, post: byOrder.get(first + i) ?? null }))
+  : posts.map((p) => ({ order: p.data.seriesOrder ?? null, post: p }));
+---
+
+<BaseLayout title={`${name} — ${site.name}`} description={meta.description}>
+  <header class="page-head">
+    <p class="page-eyebrow">
+      <a href={`${base}/series/`}>{t.seriesTitle}</a>
+      {meta.author && <> · {meta.author}</>}
+    </p>
+    <h1 class="page-title">{name}</h1>
+    {meta.description && <p class="page-dek">{panguSpace(meta.description)}</p>}
+    <p class="series-progress">
+      {meta.total ? t.seriesProgress(posts.length, meta.total) : t.entries(posts.length)}
+      {meta.source && (
+        <>
+          {' · '}
+          <a href={meta.source} target="_blank" rel="noopener noreferrer">{t.seriesSource}</a>
+        </>
+      )}
+    </p>
+  </header>
+
+  <ol class="series-toc">
+    {
+      slots.map(({ order, post }) =>
+        post ? (
+          <li class="series-item">
+            <a class="series-link" href={`${base}/${post.id}/`}>
+              {order != null && <span class="series-num">{t.seriesPart(order)}</span>}
+              <span class="series-title">{panguSpace(post.data.title)}</span>
+              {post.data.description && <span class="series-desc">{panguSpace(post.data.description)}</span>}
+              <span class="series-date">{formatDate(post.data.date)}</span>
+            </a>
+          </li>
+        ) : (
+          <li class="series-item is-pending">
+            <span class="series-num">{t.seriesPart(order!)}</span>
+            <span class="series-title">{t.seriesPending}</span>
+          </li>
+        )
+      )
+    }
+  </ol>
+</BaseLayout>
+
+<style>
+  .series-progress {
+    margin: 0.75rem 0 0;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--ink-3);
+  }
+  .series-toc {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    max-width: var(--measure);
+    font-family: var(--font-sans);
+  }
+  .series-item {
+    border-top: 1px solid var(--rule);
+  }
+  .series-link,
+  .series-item.is-pending {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 1rem 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .series-num {
+    grid-row: span 3;
+    font-size: 0.875rem;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .series-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .series-link:hover .series-title {
+    text-decoration: underline;
+  }
+  .series-desc {
+    margin-top: 0.375rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .series-date {
+    margin-top: 0.375rem;
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .series-item.is-pending .series-title {
+    font-weight: 400;
+    color: var(--ink-3);
+  }
+</style>

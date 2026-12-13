@@ -14,6 +14,7 @@ import { readingMinutes } from '../lib/readingTime';
 import { getDomain, isPrivateSourceDomain } from '../lib/domain';
 import { slugifyAuthor } from '../lib/author';
 import { postTags, tagHref } from '../lib/tags';
+import { seriesHref, seriesPosts } from '../lib/series';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { isDekRedundant } from '../lib/dedupeDek';
 import { t, formatDate, entryNumber } from '../lib/i18n';
@@ -21,18 +22,36 @@ import { articleStructuredData } from '../lib/seo';
 
 export async function getStaticPaths() {
   const posts = (await getCollection('posts')).sort(byDateDesc);
-  return posts.map((post, i) => ({
+  const seriesCache = new Map();
+  const siblings = (name) => {
+    if (!seriesCache.has(name)) seriesCache.set(name, seriesPosts(posts, name));
+    return seriesCache.get(name);
+  };
+  return posts.map((post, i) => {
+    let seriesPrev = null;
+    let seriesNext = null;
+    if (post.data.series) {
+      const list = siblings(post.data.series);
+      const k = list.findIndex((p) => p.id === post.id);
+      seriesPrev = k > 0 ? list[k - 1] : null;
+      seriesNext = k < list.length - 1 ? list[k + 1] : null;
+    }
+    return {
     params: { slug: post.id },
     props: {
       post,
+      seriesPrev,
+      seriesNext,
       num: posts.length - i,
       newer: i > 0 ? posts[i - 1] : null,
       older: i < posts.length - 1 ? posts[i + 1] : null,
     },
-  }));
+    };
+  });
 }
 
-const { post, num, newer, older } = Astro.props;
+const { post, num, newer, older, seriesPrev, seriesNext } = Astro.props;
+const series = site.features.series && post.data.series ? post.data.series : null;
 const { Content, headings } = await render(post);
 const numLabel = entryNumber(num);
 const title = panguSpace(post.data.title);
@@ -92,6 +111,14 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
         <span aria-hidden="true">·</span>
         <span>{formatDate(post.data.date)}</span>
         {
+          series && (
+            <>
+              <span aria-hidden="true">·</span>
+              <a href={seriesHref(series)}>{t.seriesIn(series, post.data.seriesOrder)}</a>
+            </>
+          )
+        }
+        {
           tags.map((tag) => (
             <>
               <span aria-hidden="true">·</span>
@@ -145,6 +172,30 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
             category={post.data.category}
             description={post.data.description}
           />
+        )
+      }
+      {
+        series && (
+          <nav class="series-nav" aria-label={t.seriesTitle}>
+            <a class="series-nav-head" href={seriesHref(series)}>
+              <span class="series-nav-label">{t.seriesToc}</span>
+              <span class="series-nav-name">{t.seriesIn(series, post.data.seriesOrder)}</span>
+            </a>
+            <div class="series-nav-links">
+              {seriesPrev ? (
+                <a href={`${base}/${seriesPrev.id}/`}>
+                  <span class="series-nav-label">← {t.seriesPrev}</span>
+                  <span>{panguSpace(seriesPrev.data.title)}</span>
+                </a>
+              ) : <span />}
+              {seriesNext && (
+                <a class="is-next" href={`${base}/${seriesNext.id}/`}>
+                  <span class="series-nav-label">{t.seriesNext} →</span>
+                  <span>{panguSpace(seriesNext.data.title)}</span>
+                </a>
+              )}
+            </div>
+          </nav>
         )
       }
     </div>
@@ -351,6 +402,47 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
     height: 14px;
   }
 
+  .series-nav {
+    margin-top: 2.5rem;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+  }
+  .series-nav a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .series-nav a:hover span:last-child {
+    text-decoration: underline;
+  }
+  .series-nav-head,
+  .series-nav-links a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .series-nav-name {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .series-nav-label {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+  .series-nav-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  .series-nav-links .is-next {
+    text-align: right;
+    grid-column: 2;
+  }
   .post-nav {
     margin-top: 4.5rem;
     display: grid;

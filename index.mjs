@@ -26,8 +26,10 @@ import sitemap from '@astrojs/sitemap';
  *           its tabs (absolute URLs, the same list on every site); `current: true` marks this site's tab.
  *           The site's own `nav`, RSS and theme toggle stay on the right. `name` still names the site in
  *           <title>, the home page, manifest and RSS.
- * @property {{stats?:boolean, tags?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
+ * @property {{stats?:boolean, tags?:boolean, series?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
  *           stats page; tags = /tags/ index + per-tag feeds + tag links on entries (frontmatter `tags: string[]`);
+ *           series = ordered `series`/`seriesOrder` frontmatter: /series/ index, per-series TOC, chapter nav on posts
+ *           (optional `series: { [name]: { author, source, total, description, firstOrder } }` config);
  *           category/author/domain browse pages; read-aloud on post pages (true = browser voices,
  *           'cloud' = neural voice via the site's `POST /api/tts`, see ListenCloud.astro);
  *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
@@ -66,7 +68,7 @@ export function resolveConfig(user) {
     ...user,
     agents: { sitemap: true, robots: true, llms: true, markdown: true, ...(user.agents ?? {}) },
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
-    features: { stats: false, tags: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
+    features: { stats: false, tags: false, series: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
   };
 }
 
@@ -138,6 +140,10 @@ export default function readingTheme(user) {
           ['/rss.xml', 'rss.xml.js'],
         ];
         if (f.stats) routes.push(['/stats', 'stats.astro']);
+        if (f.series) {
+          routes.push(['/series', 'series.astro']);
+          routes.push(['/series/[series]', 'series/[series].astro']);
+        }
         if (f.tags) {
           routes.push(['/tags', 'tags.astro']);
           routes.push(['/tags/[tag]/[...page]', 'tags/[tag]/[...page].astro']);
