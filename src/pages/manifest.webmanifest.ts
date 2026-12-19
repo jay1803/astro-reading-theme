@@ -1,4 +1,4 @@
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import type { APIRoute } from 'astro';
 import { base } from '../lib/base';
 

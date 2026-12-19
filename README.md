@@ -1,6 +1,7 @@
-# astro-reading-theme
+# Continuum
 
-Shared Astro theme for personal reading-log sites (`reading`, `oddly`, `agent-learning`, ...).
+Continuum is the shared Astro theme for the maxOS reading sites (`reading`, `oddly`, `agent-learning`, ...).
+The package is named `continuum`; the GitHub repository is still `jay1803/astro-reading-theme`.
 Fix or improve the front end **once here**, then bump the dependency in each site.
 
 ## What it provides
@@ -15,15 +16,15 @@ Sites keep only: `src/content/`, `src/content.config.ts`, `src/pages/about.astro
 ## Use in a site
 
 ```bash
-npm i github:jay1803/astro-reading-theme#v0.3.2
+npm i continuum@github:jay1803/astro-reading-theme#v0.7.0
 ```
 
 ```js
 // astro.config.mjs
 import { defineConfig } from 'astro/config';
 import remarkGfm from 'remark-gfm';
-import readingTheme from 'astro-reading-theme';
-import rehypePangu from 'astro-reading-theme/rehype-pangu';
+import readingTheme from 'continuum';
+import rehypePangu from 'continuum/rehype-pangu';
 
 export default defineConfig({
   site: 'https://example.maxoxo.me',
@@ -39,7 +40,8 @@ export default defineConfig({
       // Optional: shared bar for a family of sites. Left side = network brand + tabs (same list on every
       // site, `current` marks this one); the site's own nav, RSS and theme toggle move to the right.
       // network: { brand: { label: 'Home', href: 'https://example.com/' },
-      //            links: [{ label: 'Blog', href: 'https://example.com/' }, { label: 'Example', href: '/', current: true }] },
+      //            links: [{ label: 'Blog', href: 'https://example.com/' }, { label: 'Example', href: '/', current: true, sep: true }] },
+      // `sep: true` draws a faint divider before that tab, e.g. between the main site's tabs and sibling sites.
       // Optional: share the light/dark choice with sibling sites through a parent-domain cookie
       // ('light' | 'dark' | 'system'); it wins over this site's localStorage and the toggle writes it.
       // sharedTheme: { cookie: 'site-theme', domain: 'example.com' },
@@ -53,7 +55,7 @@ export default defineConfig({
 ```
 
 In a site's own pages (e.g. `about.astro`):
-`import BaseLayout from 'astro-reading-theme/layouts/BaseLayout.astro';`
+`import BaseLayout from 'continuum/layouts/BaseLayout.astro';`
 
 A site-owned file in `src/pages/` wins over an injected route with the same pattern.
 
@@ -76,13 +78,13 @@ readingTheme({
 
 This replaces both injected routes and the theme's own relative imports (so `InfiniteFeed`
 picks up the site's `PostEntry`). Inside override files import theme code via the package, e.g.
-`import { base } from 'astro-reading-theme/lib/base.ts'`. A wrong key fails the build immediately.
+`import { base } from 'continuum/lib/base.ts'`. A wrong key fails the build immediately.
 Keep overrides to a minimum: each one is a copy that will not receive theme fixes.
 
 ## Releasing a change
 
 1. Edit here, `git tag vX.Y.Z`, push with tags.
-2. In each site: `npm i github:jay1803/astro-reading-theme#vX.Y.Z`, build, push.
+2. In each site: `npm i continuum@github:jay1803/astro-reading-theme#vX.Y.Z`, build, push.
 
 ## Local development against a site
 
@@ -136,6 +138,6 @@ On by default (turn parts off with `agents: { sitemap, robots, llms, markdown }`
 - `/llms.txt` with wording from `llms: { summary, use, notes }`, plus generated reading paths and entries.
 - A Markdown copy of the home page (`/index.html.md`) and of every post (`/<slug>/index.html.md`), linked as
   `rel=alternate type=text/markdown`. To serve them for `Accept: text/markdown`, re-export
-  `astro-reading-theme/server/markdown.js` from `functions/_middleware.js` (see server/README.md).
+  `continuum/server/markdown.js` from `functions/_middleware.js` (see server/README.md).
 - Fonts: only Geist's Latin subset is downloaded, preloaded, with `font-display: optional`, so text
   never jumps when the font arrives; CJK uses the system fonts.

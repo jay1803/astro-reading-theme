@@ -7,7 +7,7 @@ import { base } from '../lib/base';
 import { jsonLd, siteStructuredData } from '../lib/seo';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { t } from '../lib/i18n';
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 
 interface Props {
   title: string;
@@ -154,7 +154,7 @@ const isCurrent = (href: string) => {
                 <nav class="u-nav" aria-label={site.network.brand.label}>
                   <ul>
                     {site.network.links.map((l) => (
-                      <li>
+                      <li class:list={{ sep: l.sep }}>
                         <a href={l.href.startsWith('/') ? `${base}${l.href}` : l.href} aria-current={l.current ? 'true' : undefined} lang={l.lang}>
                           {l.label}
                         </a>
@@ -549,6 +549,19 @@ const isCurrent = (href: string) => {
   }
   .u-nav li {
     flex: none;
+  }
+  /* `sep: true` on a network link: a faint divider before sibling sites. */
+  .u-nav li.sep {
+    display: flex;
+    align-items: center;
+  }
+  .u-nav li.sep::before {
+    content: '';
+    flex: none;
+    width: 1px;
+    height: 14px;
+    margin: 0 6px 0 8px;
+    background: var(--rule-strong);
   }
   .u-nav a {
     min-height: 44px;

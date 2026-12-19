@@ -2,7 +2,7 @@
 // Site-specific wording comes from config.llms; the rest is derived from the content.
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import { base } from '../../lib/base';
 import { byDateDesc } from '../../lib/sort';
 import { postTags, tagHref } from '../../lib/tags';

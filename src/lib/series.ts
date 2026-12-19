@@ -1,7 +1,7 @@
 // Ordered series (e.g. chapters of one book): frontmatter `series: string` + `seriesOrder: number`.
 // Optional per-series metadata comes from the site config `series` map, keyed by the series name:
 //   series: { 'Book Name': { author, source, total, description, firstOrder } }
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import { base } from './base';
 import { slugifyAuthor } from './author';
 

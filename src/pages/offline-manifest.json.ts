@@ -1,7 +1,7 @@
 import { byDateDesc } from '../lib/sort';
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import { base } from '../lib/base';
 import { FEED_PAGE_SIZE } from '../lib/feed';
 
