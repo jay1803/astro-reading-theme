@@ -1,6 +1,6 @@
 // Cloudflare Pages middleware: content negotiation between a page's HTML and its Markdown copy.
 // Re-export from the site's functions/_middleware.js:
-//   export { onRequest } from 'astro-reading-theme/server/markdown.js';
+//   export { onRequest } from 'continuum/server/markdown.js';
 // - `<path>/index.html.md` and `/index.html.md` are labelled text/markdown with a canonical Link.
 // - A GET/HEAD that prefers `text/markdown` over `text/html` gets the Markdown copy when one exists,
 //   and a Markdown 404 otherwise.

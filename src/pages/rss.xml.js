@@ -1,5 +1,5 @@
 import { byDateDesc } from '../lib/sort';
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { base } from '../lib/base';

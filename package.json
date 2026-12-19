@@ -1,7 +1,7 @@
 {
-  "name": "astro-reading-theme",
-  "version": "0.4.5",
-  "description": "Shared Astro theme for personal reading-log sites (reading, oddly, agent-learning).",
+  "name": "continuum",
+  "version": "0.7.0",
+  "description": "Continuum: the shared Astro theme for the maxOS reading sites (阅读 and other reading-log sites).",
   "type": "module",
   "license": "ISC",
   "exports": {

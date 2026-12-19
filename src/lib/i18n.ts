@@ -1,5 +1,5 @@
 // UI strings. `lang` starting with "zh" gets Chinese labels; everything else gets English.
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 
 const isZh = String(site.lang ?? 'en').toLowerCase().startsWith('zh');
 

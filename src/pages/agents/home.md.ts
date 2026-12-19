@@ -1,7 +1,7 @@
 // Markdown copy of the home page at /index.html.md: what the site is and the newest posts.
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
-import site from 'virtual:astro-reading-theme/config';
+import site from 'virtual:continuum/config';
 import { base } from '../../lib/base';
 import { byDateDesc } from '../../lib/sort';
 

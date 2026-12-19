@@ -1,6 +1,6 @@
-// astro-reading-theme: shared integration for reading-log sites.
+// Continuum: the shared Astro theme for the maxOS reading sites.
 // Usage (astro.config.mjs):
-//   import readingTheme from 'astro-reading-theme';
+//   import readingTheme from 'continuum';
 //   export default defineConfig({ integrations: [readingTheme({ name: 'Readar', ... })] });
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
@@ -21,9 +21,10 @@ import sitemap from '@astrojs/sitemap';
  * @property {string} [manifestDescription] PWA manifest description
  * @property {{label:string, href:string}[]} [nav]  Header links, hrefs relative to base (e.g. '/about/')
  * @property {{label:string, href:string}} [footerLink]
- * @property {{brand:{label:string, href:string}, links:{label:string, href:string, current?:boolean, lang?:string}[]}} [network]
+ * @property {{brand:{label:string, href:string}, links:{label:string, href:string, current?:boolean, lang?:string, sep?:boolean}[]}} [network]
  *           Optional shared bar for a family of sites: the masthead's left side shows the network brand and
- *           its tabs (absolute URLs, the same list on every site); `current: true` marks this site's tab.
+ *           its tabs (absolute URLs, the same list on every site); `current: true` marks this site's tab;
+ *           `sep: true` draws a faint divider before a tab (sibling sites after the main site's tabs).
  *           The site's own `nav`, RSS and theme toggle stay on the right. `name` still names the site in
  *           <title>, the home page, manifest and RSS.
  * @property {{stats?:boolean, tags?:boolean, series?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
@@ -33,7 +34,7 @@ import sitemap from '@astrojs/sitemap';
  *           category/author/domain browse pages; read-aloud on post pages (true = browser voices,
  *           'cloud' = neural voice via the site's `POST /api/tts`, see ListenCloud.astro);
  *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
- *           Server side for listen:'cloud' / feedback / markRead: re-export `astro-reading-theme/server/*`
+ *           Server side for listen:'cloud' / feedback / markRead: re-export `continuum/server/*`
  *           from the site's `functions/api/` (see server/README.md).
  * @property {{cookie:string, domain:string}} [sharedTheme]  Share the light/dark choice with other sites on the same
  *           parent domain: a cookie named `cookie` on `domain` (e.g. { cookie: 'maxos-theme', domain: 'maxoxo.me' })
@@ -55,7 +56,7 @@ import sitemap from '@astrojs/sitemap';
 
 /** @param {ThemeConfig} user */
 export function resolveConfig(user) {
-  if (!user?.name) throw new Error('[astro-reading-theme] `name` is required');
+  if (!user?.name) throw new Error('[continuum] `name` is required');
   return {
     lang: 'en',
     description: '',
@@ -72,14 +73,16 @@ export function resolveConfig(user) {
   };
 }
 
-const VIRTUAL = 'virtual:astro-reading-theme/config';
+const VIRTUAL = 'virtual:continuum/config';
+// The id before the rename to Continuum; site overrides written against it keep working.
+const LEGACY_VIRTUAL = 'virtual:astro-reading-theme/config';
 
 /** @param {ThemeConfig} user */
 export default function readingTheme(user) {
   const config = resolveConfig(user);
   const themeSrc = path.join(realpathSync(fileURLToPath(new URL('.', import.meta.url))), 'src');
   return {
-    name: 'astro-reading-theme',
+    name: 'continuum',
     hooks: {
       'astro:config:setup': ({ injectRoute, updateConfig, config: astroConfig }) => {
         const root = fileURLToPath(astroConfig.root);
@@ -111,10 +114,10 @@ export default function readingTheme(user) {
           vite: {
             plugins: [
               {
-                name: 'astro-reading-theme-config',
+                name: 'continuum-config',
                 enforce: 'pre',
                 resolveId(source, importer) {
-                  if (source === VIRTUAL) return '\0' + VIRTUAL;
+                  if (source === VIRTUAL || source === LEGACY_VIRTUAL) return '\0' + VIRTUAL;
                   if (overrides.size && importer && source.startsWith('.') && isTheme(stripQuery(importer))) {
                     const target = path.resolve(path.dirname(stripQuery(importer)), source);
                     for (const [file, abs] of overrides) {
