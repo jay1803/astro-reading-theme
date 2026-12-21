@@ -14,6 +14,7 @@ import { readingMinutes } from '../lib/readingTime';
 import { getDomain, isPrivateSourceDomain } from '../lib/domain';
 import { slugifyAuthor } from '../lib/author';
 import { postTags, tagHref } from '../lib/tags';
+import { postTopics, topicHref } from '../lib/topics';
 import { seriesHref, seriesPosts } from '../lib/series';
 import { panguSpace } from '../lib/rehype-pangu.mjs';
 import { isDekRedundant } from '../lib/dedupeDek';
@@ -52,6 +53,7 @@ export async function getStaticPaths() {
 
 const { post, num, newer, older, seriesPrev, seriesNext } = Astro.props;
 const series = site.features.series && post.data.series ? post.data.series : null;
+const topics = site.features.topics ? postTopics(post) : [];
 const { Content, headings } = await render(post);
 const numLabel = entryNumber(num);
 const title = panguSpace(post.data.title);
@@ -117,6 +119,14 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
               <a href={seriesHref(series)}>{t.seriesIn(series, post.data.seriesOrder)}</a>
             </>
           )
+        }
+        {
+          topics.map((name) => (
+            <>
+              <span aria-hidden="true">·</span>
+              <a href={topicHref(name)}>{t.topicIn(name)}</a>
+            </>
+          ))
         }
         {
           tags.map((tag) => (

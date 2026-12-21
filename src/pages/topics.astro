@@ -1,0 +1,71 @@
+---
+import site from 'virtual:continuum/config';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { allTopics, topicHref, topicMeta } from '../lib/topics';
+import { panguSpace } from '../lib/rehype-pangu.mjs';
+import { t } from '../lib/i18n';
+
+const topics = allTopics(await getCollection('posts')).map((s) => ({ ...s, meta: topicMeta(s.name) }));
+---
+
+<BaseLayout title={`${t.topicsTitle} — ${site.name}`} description={t.topicsDek}>
+  <header class="page-head">
+    <p class="page-eyebrow">{t.topicsTitle}</p>
+    <h1 class="page-title">{t.topicsHeading}</h1>
+    <p class="page-dek">{t.topicsDek}</p>
+  </header>
+
+  <ul class="topic-list">
+    {
+      topics.map(({ name, posts, meta }) => (
+        <li>
+          <a class="topic-card" href={topicHref(name)}>
+            <span class="topic-card-name">{name}</span>
+            {meta.author && <span class="topic-card-meta">{meta.author}</span>}
+            {meta.description && <span class="topic-card-desc">{panguSpace(meta.description)}</span>}
+            <span class="topic-card-meta">{t.entries(posts.length)}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</BaseLayout>
+
+<style>
+  .topic-list {
+    list-style: none;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    max-width: var(--measure);
+  }
+  .topic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    padding: 1.125rem 1.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .topic-card:hover .topic-card-name {
+    text-decoration: underline;
+  }
+  .topic-card-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .topic-card-desc {
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .topic-card-meta {
+    font-size: 0.8125rem;
+    color: var(--ink-3);
+  }
+</style>
