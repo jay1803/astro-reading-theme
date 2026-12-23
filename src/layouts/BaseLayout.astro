@@ -1055,6 +1055,11 @@ const isCurrent = (href: string) => {
     margin: 0 0 1.35em;
     text-wrap: pretty;
   }
+  /* Safari's `pretty` evens out every line of the paragraph; CJK text has no word spaces
+     to absorb that, so lines break several characters early and leave a gap on the right. */
+  :root:lang(zh) .prose p {
+    text-wrap: wrap;
+  }
   .prose > p:first-child {
     color: var(--ink);
   }
