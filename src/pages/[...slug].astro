@@ -342,6 +342,10 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
     letter-spacing: -0.008em;
     scroll-margin-top: 7.5rem;
   }
+  /* An article that opens with a heading: the divider above already gives the space. */
+  .post-body > :global(h2:first-child) {
+    margin-top: 0;
+  }
   .post-body > :global(h2::before) {
     content: counter(section, decimal-leading-zero);
     display: block;
@@ -485,6 +489,44 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
   @media (min-width: 640px) {
     .post-nav-link.is-older {
       text-align: right;
+    }
+  }
+
+  /* Phones: the desktop gaps push the text off the first screen. */
+  @media (max-width: 640px) {
+    .post-main {
+      padding-top: 0.75rem;
+    }
+    .post-meta {
+      margin-top: 0.75rem;
+    }
+    .post-dek {
+      margin-top: 1rem;
+    }
+    .post-actions {
+      margin: 1.25rem 0 0;
+    }
+    .post-body {
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+    }
+    .post-body > :global(h2:not(:first-child)) {
+      margin-top: 2.75rem;
+    }
+    .post-body > :global(h2) {
+      margin-bottom: 0.75rem;
+    }
+    .post-body > :global(h2::before) {
+      margin-bottom: 0.25rem;
+    }
+    .source-card {
+      margin-top: 2.5rem;
+    }
+    .post-nav {
+      margin-top: 2.5rem;
+    }
+    .post-nav-link {
+      padding: 1.125rem 0;
     }
   }
 </style>

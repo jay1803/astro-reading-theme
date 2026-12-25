@@ -168,13 +168,15 @@ const isCurrent = (href: string) => {
             )
           }
           <nav class="masthead-nav" aria-label={t.navLabel}>
-            {
-              site.nav.map((item) => (
-                <a class="nav-link" href={`${base}${item.href}`} aria-current={isCurrent(item.href) ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              ))
-            }
+            <div class="nav-links">
+              {
+                site.nav.map((item) => (
+                  <a class="nav-link" href={`${base}${item.href}`} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                    {item.label}
+                  </a>
+                ))
+              }
+            </div>
             <a class="icon-btn" href={`${base}/rss.xml`} aria-label={t.rss}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 11a8 8 0 0 1 8 8" />
@@ -193,6 +195,15 @@ const isCurrent = (href: string) => {
             </button>
           </nav>
         </div>
+        <script is:inline data-cfasync="false">
+          // Narrow screens: both link rows scroll sideways; start with the current item in view.
+          document.querySelectorAll('.u-nav ul, .nav-links').forEach(function (row) {
+            var cur = row.querySelector('[aria-current]');
+            if (!cur || row.scrollWidth <= row.clientWidth) return;
+            var r = row.getBoundingClientRect(), c = cur.getBoundingClientRect();
+            row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+          });
+        </script>
         <div class="ptr" id="ptr" aria-hidden="true" data-label-pull={t.pullToRefresh} data-label-release={t.releaseToRefresh} data-label-busy={t.refreshing}>
           <svg class="ptr-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
             <circle cx="12" cy="12" r="8.5" opacity="0.2" />
@@ -531,6 +542,8 @@ const isCurrent = (href: string) => {
   .u-nav {
     order: 3;
     flex: 1 0 calc(100% + 2 * var(--gutter));
+    /* Without this the row is as wide as its links and the whole page scrolls sideways. */
+    min-width: 0;
     margin: 0 calc(-1 * var(--gutter));
     padding: 0 clamp(10px, 3vw, 22px);
     border-top: 1px solid var(--rule);
@@ -541,10 +554,12 @@ const isCurrent = (href: string) => {
     padding: 0;
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     white-space: nowrap;
     scrollbar-width: none;
   }
-  .u-nav ul::-webkit-scrollbar {
+  .u-nav ul::-webkit-scrollbar,
+  .nav-links::-webkit-scrollbar {
     display: none;
   }
   .u-nav li {
@@ -599,6 +614,12 @@ const isCurrent = (href: string) => {
     .topbar:has(.has-network) {
       top: -106px;
     }
+    /* Keep the site links on the brand's row (they scroll when they do not fit). */
+    .has-network .masthead-nav {
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: flex-end;
+    }
   }
   .masthead-nav {
     display: flex;
@@ -607,6 +628,27 @@ const isCurrent = (href: string) => {
     margin-right: -10px;
     font-family: var(--font-sans);
     font-size: 0.875rem;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .nav-link {
+    flex: none;
+  }
+  /* These rows clip their overflow, so the focus ring goes inside the link. */
+  .nav-link:focus-visible,
+  .u-nav a:focus-visible {
+    outline-offset: -2px;
+  }
+  .masthead-nav > .icon-btn {
+    flex: none;
   }
   .nav-link {
     padding: 0.75rem 0.625rem;
@@ -732,8 +774,10 @@ const isCurrent = (href: string) => {
       text-overflow: ellipsis;
     }
     .masthead-nav {
-      flex: none;
       margin-right: -8px;
+    }
+    .masthead-inner:not(.has-network) .masthead-nav {
+      flex: none;
     }
     .nav-link {
       padding: 0.75rem 0.4rem;
@@ -1036,6 +1080,15 @@ const isCurrent = (href: string) => {
     letter-spacing: 0.015em;
   }
 
+  @media (max-width: 640px) {
+    .page-head {
+      padding-top: 2.25rem;
+    }
+    .section {
+      margin-top: 3rem;
+    }
+  }
+
   /* ---------- Article body ---------- */
   .prose {
     font-family: var(--font-body);
@@ -1267,5 +1320,10 @@ const isCurrent = (href: string) => {
   }
   .colophon a {
     color: var(--ink-2);
+  }
+  @media (max-width: 640px) {
+    .colophon {
+      margin-top: 3.5rem;
+    }
   }
 </style>

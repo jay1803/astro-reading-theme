@@ -357,4 +357,16 @@ const topics = site.features.topics ? postTopics(post) : [];
       display: none;
     }
   }
+  @media (max-width: 640px) {
+    .entry {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+    }
+    .entry.entry--collapsed {
+      margin-top: 2rem;
+    }
+    .entry-num {
+      margin-bottom: 0.875rem;
+    }
+  }
 </style>
