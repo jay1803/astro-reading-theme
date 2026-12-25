@@ -125,6 +125,16 @@ const { entries, nextUrl, total } = Astro.props;
     font-size: 1rem;
     color: var(--ink-2);
   }
+
+  @media (max-width: 640px) {
+    .feed > :global(.entry:first-child) {
+      margin-top: 3.5rem;
+    }
+    .feed-skeleton,
+    .feed-more {
+      margin-top: 3.5rem;
+    }
+  }
 </style>
 
 <script>
