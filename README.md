@@ -1,6 +1,6 @@
 # Continuum
 
-Continuum is the shared Astro theme for the maxOS reading sites (`reading`, `agent-learning`), and the source of the header
+Continuum is the shared Astro theme for the maxOS reading sites (now `reading`), and the source of the header
 and colors that every maxOS site shares (`family.mjs`).
 The package is named `continuum`; the GitHub repository is still `jay1803/astro-reading-theme`.
 Fix or improve the front end **once here**, then bump the dependency in each site.
@@ -104,10 +104,12 @@ cd ../some-site && npm install --no-save ../astro-reading-theme && npm run dev
 | Site | Repository | Front end | Published by |
 | --- | --- | --- | --- |
 | read.maxoxo.me | `reading` | this theme, no overrides | push to `main`, Cloudflare Pages |
-| agent.maxoxo.me | `agent-learning` | this theme, no overrides, own header (not in the shared tabs) | push to `main`, GitHub Pages (static only: nothing under `functions/` runs) |
 | maxoxo.me | `new.maxoxo.me` | own Astro front end | merge to `main`, Cloudflare Workers |
 | recipes.maxoxo.me | `recipes` | own Astro front end | merge to `main`, Cloudflare Workers |
 | work.maxoxo.me | `MaxAI` | own MkDocs theme | a release (`VERSION` change) that the owner asks for |
+
+agent.maxoxo.me (`agent-learning`) is still online but frozen on v0.6.5: its repository was archived on 2026-12-08.
+Do not upgrade it unless the owner reopens it.
 
 ### Shared header and colors
 
