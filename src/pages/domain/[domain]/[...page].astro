@@ -45,7 +45,7 @@ const entries = await Promise.all(
     page.currentPage === 1 && (
       <header class="page-head">
         <p class="page-eyebrow">{t.fromDomain(page.total, domain)}</p>
-        <h1 class="page-title">{domain}</h1>
+        <h1 class="page-title" set:html={domain.replaceAll('.', '<wbr>.')} />
       </header>
     )
   }
