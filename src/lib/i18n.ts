@@ -234,6 +234,9 @@ export const t = {
   barLoaded: (a: number, n: number) => fill(s.barLoadedTpl, { a: num(a), n: num(n) }),
   sections: (n: number) => fill(s.sectionsTpl, { n }),
   share: (p: number) => fill(s.shareTpl, { p }),
+  /** Meta description of a browse page: what it lists, then the newest titles on it. */
+  browseDescription: (label: string, titles: string[]) =>
+    `${label}${isZh ? '。' : '. '}${fill(s.latestTpl, { title: titles.slice(0, 3).join(isZh ? '；' : '; ') })}`,
   latest: (title: string) => fill(s.latestTpl, { title }),
   noSource: (n: number) => fill(s.noSourceTpl, { n: num(n) }),
   noAuthor: (n: number) => fill(s.noAuthorTpl, { n: num(n) }),

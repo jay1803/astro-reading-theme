@@ -1,11 +1,12 @@
 {
   "name": "continuum",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Continuum: the shared Astro theme for the maxOS reading sites (阅读 and other reading-log sites).",
   "type": "module",
   "license": "ISC",
   "exports": {
     ".": "./index.mjs",
+    "./family": "./family.mjs",
     "./lib/*": "./src/lib/*",
     "./components/*": "./src/components/*",
     "./layouts/*": "./src/layouts/*",
@@ -16,8 +17,12 @@
     },
     "./server/*": "./server/*"
   },
+  "scripts": {
+    "check:family": "node scripts/check-family.mjs"
+  },
   "files": [
     "index.mjs",
+    "family.mjs",
     "src",
     "virtual.d.ts",
     "server",

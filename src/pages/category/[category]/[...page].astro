@@ -30,7 +30,10 @@ const entries = await Promise.all(
 );
 ---
 
-<BaseLayout title={`${category} — ${site.name}`}>
+<BaseLayout
+  title={`${category} — ${site.name}`}
+  description={t.browseDescription(t.inCategory(page.total, category), page.data.map((post) => post.data.title))}
+>
   <FeedBar slot="subbar" entries={entries} total={page.total} filter={{ key: 'category', value: category }} />
   {
     page.currentPage === 1 && (
