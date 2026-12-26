@@ -1,6 +1,6 @@
 {
   "name": "continuum",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Continuum: the shared Astro theme for the maxOS reading sites (阅读 and other reading-log sites).",
   "type": "module",
   "license": "ISC",
