@@ -1,6 +1,7 @@
 # Continuum
 
-Continuum is the shared Astro theme for the maxOS reading sites (`reading`, `oddly`, `agent-learning`, ...).
+Continuum is the shared Astro theme for the maxOS reading sites (`reading`, `agent-learning`), and the source of the header
+and colors that every maxOS site shares (`family.mjs`).
 The package is named `continuum`; the GitHub repository is still `jay1803/astro-reading-theme`.
 Fix or improve the front end **once here**, then bump the dependency in each site.
 
@@ -16,7 +17,7 @@ Sites keep only: `src/content/`, `src/content.config.ts`, `src/pages/about.astro
 ## Use in a site
 
 ```bash
-npm i continuum@github:jay1803/astro-reading-theme#v0.7.0
+npm i continuum@github:jay1803/astro-reading-theme#v0.8.0
 ```
 
 ```js
@@ -83,8 +84,11 @@ Keep overrides to a minimum: each one is a copy that will not receive theme fixe
 
 ## Releasing a change
 
-1. Edit here, `git tag vX.Y.Z`, push with tags.
-2. In each site: `npm i continuum@github:jay1803/astro-reading-theme#vX.Y.Z`, build, push.
+1. Branch, pull request, squash merge. Set the version in `package.json` and add a changelog line below.
+2. Tag the merge commit `vX.Y.Z` and push the tag. Sites install tags, never a branch or a bare commit.
+3. In each site that uses the theme: `npm i continuum@github:jay1803/astro-reading-theme#vX.Y.Z`, build, push.
+   If page markup changed, bump the cache names in the site's `public/sw.js`.
+4. `npm run check:family` once the sites are live.
 
 ## Local development against a site
 
@@ -97,14 +101,34 @@ cd ../some-site && npm install --no-save ../astro-reading-theme && npm run dev
 
 ## Sites
 
-| Site | Overrides |
-| --- | --- |
-| `reading` | none (stats on) |
-| `agent-learning` | none (stats on) |
-| `oddly` | PostEntry, post page, home, category page, offline page, `lib/feed.ts` |
+| Site | Repository | Front end | Published by |
+| --- | --- | --- | --- |
+| read.maxoxo.me | `reading` | this theme, no overrides | push to `main`, Cloudflare Pages |
+| agent.maxoxo.me | `agent-learning` | this theme, no overrides, own header (not in the shared tabs) | push to `main`, GitHub Pages (static only: nothing under `functions/` runs) |
+| maxoxo.me | `new.maxoxo.me` | own Astro front end | merge to `main`, Cloudflare Workers |
+| recipes.maxoxo.me | `recipes` | own Astro front end | merge to `main`, Cloudflare Workers |
+| work.maxoxo.me | `MaxAI` | own MkDocs theme | a release (`VERSION` change) that the owner asks for |
+
+### Shared header and colors
+
+`family.mjs` holds the header tabs, the neutral colors and the light/dark cookie of the four sites with the
+shared header. Sites on this theme import it:
+
+```js
+import { familyNetwork, familyTheme } from 'continuum/family';
+readingTheme({ network: familyNetwork('阅读'), sharedTheme: familyTheme });
+```
+
+The other three keep a copy, because their front ends are not built on this theme:
+`src/config/site.ts` (maxoxo.me), `src/components/Topbar.astro` (recipes), `theme/main.html` (MaxAI).
+To change a tab or a color, change `family.mjs` first, then run `npm run check:family`: it reads the live
+sites and lists what each one still has to change. It also checks the tags a shared link needs
+(description, canonical, Open Graph).
 
 ## Changelog
 
+- 0.8.0: `continuum/family` (shared header tabs, colors, light/dark cookie) and `npm run check:family`;
+  domain, author, category and tag pages have a description.
 - 0.3.0: new default design (monochrome, sans-serif, left-aligned).
   - Feed entries get a large entry number, a sticky side rail on wide screens (source, author, length,
     saved date, section list, source link) and a second top-bar row that tracks the entry being read

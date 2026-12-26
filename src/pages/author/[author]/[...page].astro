@@ -37,7 +37,10 @@ const entries = await Promise.all(
 );
 ---
 
-<BaseLayout title={`${displayName} — ${site.name}`}>
+<BaseLayout
+  title={`${displayName} — ${site.name}`}
+  description={t.browseDescription(t.byAuthor(page.total, displayName), page.data.map((post) => post.data.title))}
+>
   <FeedBar slot="subbar" entries={entries} total={page.total} filter={{ key: 'author', value: Astro.params.author }} />
   {
     page.currentPage === 1 && (
