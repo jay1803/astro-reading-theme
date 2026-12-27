@@ -108,8 +108,8 @@ cd ../some-site && npm install --no-save ../astro-reading-theme && npm run dev
 | recipes.maxoxo.me | `recipes` | own Astro front end | merge to `main`, Cloudflare Workers |
 | work.maxoxo.me | `MaxAI` | own MkDocs theme | a release (`VERSION` change) that the owner asks for |
 
-agent.maxoxo.me (`agent-learning`) is still online but frozen on v0.6.5: its repository was archived on 2026-12-08.
-Do not upgrade it unless the owner reopens it.
+agent.maxoxo.me (`agent-learning`, archived) was retired on 2026-12-27. A Cloudflare redirect rule sends every address to the
+same path on read.maxoxo.me, which has all of its entries, so keep those entry addresses unchanged there.
 
 ### Shared header and colors
 
