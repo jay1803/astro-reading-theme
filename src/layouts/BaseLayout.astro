@@ -19,11 +19,12 @@ interface Props {
   structuredData?: unknown;
   /** Site-relative path of this page's Markdown copy, linked as rel=alternate. */
   markdown?: string;
-  /** Keep the page out of search indexes (utility pages). */
+  /** Keep this page out of search indexes (utility pages). The site config `noindex` does it for every page. */
   noindex?: boolean;
 }
 
 const { title, description, type = 'website', publishedAt, structuredData, markdown, noindex = false } = Astro.props;
+const hidden = site.noindex === true || noindex;
 const path = Astro.url.pathname;
 const canonical = new URL(path, Astro.site ?? Astro.url).href;
 const metaTitle = panguSpace(title);
@@ -57,7 +58,7 @@ const isCurrent = (href: string) => {
     {metaDescription && <meta name="description" content={metaDescription} />}
     <link rel="canonical" href={canonical} />
     {markdown && <link rel="alternate" type="text/markdown" href={`${base}${markdown}`} />}
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {hidden && <meta name="robots" content="noindex, follow" />}
     <meta property="og:site_name" content={site.name} />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={metaTitle} />

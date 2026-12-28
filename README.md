@@ -17,7 +17,7 @@ Sites keep only: `src/content/`, `src/content.config.ts`, `src/pages/about.astro
 ## Use in a site
 
 ```bash
-npm i continuum@github:jay1803/astro-reading-theme#v0.8.1
+npm i continuum@github:jay1803/astro-reading-theme#v0.9.0
 ```
 
 ```js
@@ -129,6 +129,7 @@ sites and lists what each one still has to change. It also checks the tags a sha
 
 ## Changelog
 
+- 0.9.0: `noindex: true` keeps a whole site out of search results. Off by default.
 - 0.8.1: long domain names in page titles wrap at the dot on narrow phones.
 - 0.8.0: `continuum/family` (shared header tabs, colors, light/dark cookie) and `npm run check:family`;
   domain, author, category and tag pages have a description.
@@ -159,6 +160,8 @@ On by default (turn parts off with `agents: { sitemap, robots, llms, markdown }`
 
 - Every page has a canonical URL, Open Graph and Twitter meta; posts are `og:type=article` with a
   published time. Set `ogImage` (and `ogImageLarge` for a wide card) for a share image.
+- `noindex: true` (default `false`) puts `<meta name="robots" content="noindex, follow">` on every page, to keep
+  the whole site out of search results. `/robots.txt` still allows crawling: a crawler that is blocked never sees the tag.
 - JSON-LD: WebSite + Blog on the home page, an Article on each post that `isBasedOn` the source.
   Set `owner: { name, url }` to name the person behind the site.
 - `/sitemap-index.xml` (via @astrojs/sitemap, the offline page excluded) and `/robots.txt` pointing to it.

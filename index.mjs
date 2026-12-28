@@ -51,6 +51,9 @@ import sitemap from '@astrojs/sitemap';
  * @property {{sitemap?:boolean, robots?:boolean, llms?:boolean, markdown?:boolean}} [agents]
  *           Search and agent files, all on by default: sitemap-index.xml, robots.txt, llms.txt, and a Markdown copy
  *           of the home page and every post (<entry>/index.html.md). Turn one off when the site ships its own.
+ * @property {boolean} [noindex]           Keep every page out of search results, default false: each page gets
+ *           <meta name="robots" content="noindex, follow">. robots.txt keeps allowing crawlers, which must read a
+ *           page to see the tag, and the sitemap stays so they come back to it.
  * @property {Record<string,string>} [overrides]  Replace theme files with site files. Keys are paths relative to
  *           the theme's `src/` (e.g. 'components/PostEntry.astro', 'pages/[...slug].astro', 'lib/feed.ts'),
  *           values are site paths relative to the project root. Works for injected routes and for
@@ -69,6 +72,7 @@ export function resolveConfig(user) {
     nav: [{ label: 'About', href: '/about/' }],
     footerLink: { label: 'Archive', href: '/' },
     overrides: {},
+    noindex: false,
     ...user,
     agents: { sitemap: true, robots: true, llms: true, markdown: true, ...(user.agents ?? {}) },
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
