@@ -111,6 +111,8 @@ cd ../some-site && npm install --no-save ../astro-reading-theme && npm run dev
 agent.maxoxo.me (`agent-learning`, archived) was retired on 2026-12-27. A Cloudflare redirect rule sends every address to the
 same path on read.maxoxo.me, which has all of its entries, so keep those entry addresses unchanged there.
 
+Screen designs for these sites are in the private repository `jay1803/ContinuumDesignScreens`.
+
 ### Shared header and colors
 
 `family.mjs` holds the header tabs, the neutral colors and the light/dark cookie of the four sites with the
