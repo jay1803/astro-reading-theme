@@ -38,7 +38,7 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
       data-filter-value={filter?.value}
       data-total={total}
       
-      data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)}>
+      data-loaded-tpl={t.barLoadedTpl} data-total-label={t.barTotal(total)} data-read-label={t.markedRead}>
       <div class="subbar-inner">
         <button type="button" class="subbar-btn" aria-expanded="false" aria-controls="feed-index" data-bar-toggle>
           <span class="subbar-badge" data-bar-num>{first.num}</span>
@@ -51,7 +51,7 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
           </span>
         </button>
       </div>
-      <div class="subbar-panel" id="feed-index" hidden data-bar-panel>
+      <div class="subbar-panel subbar-panel--fill" id="feed-index" hidden data-bar-panel>
         <div class="subbar-panel-inner">
           <div class="subbar-panel-head">
             <p class="subbar-label" data-bar-label>{label}</p>
@@ -91,13 +91,17 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
     const total = Number(bar.dataset.total || 0);
 
     const more = bar.querySelector<HTMLElement>('[data-bar-more]')!;
-    const mobile = window.matchMedia('(max-width: 720px)');
+    // The panel fills the screen from the bar down (phones: the whole screen). The bar's offset
+    // depends on width and scroll position, so measure it.
+    const fit = () => panel.style.setProperty('--panel-top', `${toggle.closest('.subbar-inner')!.getBoundingClientRect().bottom}px`);
+    window.addEventListener('resize', () => !panel.hidden && fit());
     const setOpen = (open: boolean) => {
       toggle.setAttribute('aria-expanded', String(open));
       panel.hidden = !open;
-      // Full-screen sheet on phones: keep the page behind it from scrolling.
-      document.documentElement.classList.toggle('idx-sheet-open', open && mobile.matches);
+      // Keep the page behind it from scrolling.
+      document.documentElement.classList.toggle('idx-sheet-open', open);
       if (open) {
+        fit();
         markCollapsed();
         // Centre the current entry inside the panel (scrollIntoView would also move the page).
         const cur = list.querySelector<HTMLElement>('[aria-current="true"]');
@@ -161,15 +165,24 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
           ? (bar.dataset.loadedTpl ?? '').replace('{a}', loaded.toLocaleString()).replace('{n}', total.toLocaleString())
           : bar.dataset.totalLabel ?? '';
     };
-    // Dim posts the owner has 👎'd or marked read (same caches the feed uses).
+    // Tell posts the owner has 👎'd or marked read (same caches the feed uses) from unread ones.
+    // Other visitors have no read state, so their list stays plain.
     const markCollapsed = () => {
+      const owner = Boolean(localStorage.getItem('reading-vote-token'));
+      list.classList.toggle('has-read-state', owner);
+      if (!owner) return;
       const set = new Set<string>();
       for (const k of ['reading-disliked', 'reading-read']) {
         try {
           JSON.parse(localStorage.getItem(k) || '[]').forEach((s: string) => set.add(`p-${s}`));
         } catch {}
       }
-      list.querySelectorAll<HTMLAnchorElement>('a[data-target]').forEach((a) => a.classList.toggle('is-done', set.has(a.dataset.target!)));
+      list.querySelectorAll<HTMLAnchorElement>('a[data-target]').forEach((a) => {
+        const done = set.has(a.dataset.target!);
+        a.classList.toggle('is-done', done);
+        if (done) a.setAttribute('aria-description', bar.dataset.readLabel ?? '');
+        else a.removeAttribute('aria-description');
+      });
     };
 
     // Full index, loaded chunk by chunk as the panel scrolls (home feed only).

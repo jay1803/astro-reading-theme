@@ -17,7 +17,7 @@ Sites keep only: `src/content/`, `src/content.config.ts`, `src/pages/about.astro
 ## Use in a site
 
 ```bash
-npm i continuum@github:jay1803/astro-reading-theme#v0.9.0
+npm i continuum@github:jay1803/astro-reading-theme#v0.10.0
 ```
 
 ```js
@@ -129,6 +129,7 @@ sites and lists what each one still has to change. It also checks the tags a sha
 
 ## Changelog
 
+- 0.10.0: the feed index fills the screen below the top bar; for the owner, unread entries are dark and heavier with a dot, read ones plain grey.
 - 0.9.0: `noindex: true` keeps a whole site out of search results. Off by default.
 - 0.8.1: long domain names in page titles wrap at the dot on narrow phones.
 - 0.8.0: `continuum/family` (shared header tabs, colors, light/dark cookie) and `npm run check:family`;

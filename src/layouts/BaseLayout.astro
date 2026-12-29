@@ -871,6 +871,14 @@ const isCurrent = (href: string) => {
     border-top: 1px solid var(--rule);
     background: var(--surface);
   }
+  /* Feed index: fills the screen below the bar (--panel-top is set when it opens). */
+  .subbar-panel--fill {
+    height: calc(100vh - var(--panel-top, 6.5rem));
+    height: calc(100dvh - var(--panel-top, 6.5rem));
+    max-height: none;
+    background: var(--bg);
+    overscroll-behavior: contain;
+  }
   .subbar-panel[hidden] {
     display: none;
   }
@@ -953,8 +961,26 @@ const isCurrent = (href: string) => {
     width: 20px;
     height: 20px;
   }
-  .idx-link.is-done .idx-title {
-    opacity: 0.55;
+  /* Owner's read state, like a mail inbox: unread is dark, heavier and has a dot; read is plain grey. */
+  .has-read-state .idx-title {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .has-read-state .is-done .idx-title {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .has-read-state .idx-link::before {
+    background: var(--ink);
+  }
+  .has-read-state .is-done::before {
+    background: transparent;
+  }
+  .has-read-state .idx-link[aria-current='true'] {
+    margin: 0 -12px;
+    padding-inline: 12px;
+    border-radius: 8px;
+    background: var(--mark);
   }
   .idx-more {
     margin: 0.5rem 0 0;
@@ -1005,9 +1031,10 @@ const isCurrent = (href: string) => {
       padding: 13px 0;
     }
   }
-  html.idx-sheet-open,
-  html.idx-sheet-open body {
+  /* Only on html: on body too, the sticky top bar would lose its scroll container. */
+  html.idx-sheet-open {
     overflow: hidden;
+    scrollbar-gutter: stable;
   }
   @media (min-width: 1080px) {
     .subbar--narrow {
