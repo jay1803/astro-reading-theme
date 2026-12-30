@@ -29,6 +29,11 @@ const permalink = `${base}/${post.id}/`;
 const showSource = Boolean(domain && !isPrivateSourceDomain(domain));
 const tags = site.features.tags ? postTags(post) : [];
 const series = site.features.series && post.data.series ? post.data.series : null;
+// Sent with a mark, so the article picker knows what the post was about.
+const { source, author, category, description } = post.data;
+const markData = site.features.feedback
+  ? { 'data-source': source, 'data-domain': domain, 'data-author': author, 'data-category': category, 'data-description': description }
+  : {};
 const topics = site.features.topics ? postTopics(post) : [];
 ---
 
@@ -38,11 +43,11 @@ const topics = site.features.topics ? postTopics(post) : [];
   aria-labelledby={`t-${post.id}`}
   data-entry
   data-slug={post.id}
-  data-owner-collapse={site.features.feedback || site.features.markRead ? '' : undefined}
   data-n={num}
   data-num={numLabel}
   data-title={title}
   data-minutes={t.minutes(minutes)}
+  {...markData}
 >
   <div class="entry-main">
     <p class="entry-num">{numLabel}</p>
@@ -97,7 +102,7 @@ const topics = site.features.topics ? postTopics(post) : [];
     </p>
 
     <h2 class="entry-title" id={`t-${post.id}`}><a href={permalink}>{title}</a></h2>
-    <p class="entry-collapsed-note" aria-hidden="true" data-note-disliked={t.disliked} data-note-read={t.readCollapsed}></p>
+    <p class="entry-collapsed-note" aria-hidden="true" data-note-not-interested={t.notInterestedCollapsed} data-note-read={t.readCollapsed}></p>
 
     <div class="prose entry-content">
       <Content />
@@ -112,7 +117,14 @@ const topics = site.features.topics ? postTopics(post) : [];
         )
       }
       <a href={permalink}>{t.permalink}</a>
-      {site.features.markRead && <button type="button" class="entry-markread" data-markread hidden>{t.markRead}</button>}
+      {
+        site.features.feedback && (
+          <>
+            <button type="button" class="entry-mark" data-mark="1" data-label={t.markRead} hidden>{t.markRead}</button>
+            <button type="button" class="entry-mark" data-mark="-1" data-label={t.notInterested} hidden>{t.notInterested}</button>
+          </>
+        )
+      }
     </p>
   </div>
 
@@ -130,6 +142,8 @@ const topics = site.features.topics ? postTopics(post) : [];
 </article>
 
 <script>
+  import { CACHE, cachedSlugs, ownerToken, saveMark, type Mark } from '../lib/marks';
+
   // In a feed several entries can share a heading id, so section links scroll to the
   // heading inside their own entry instead of relying on the URL fragment.
   document.addEventListener('click', (event) => {
@@ -143,39 +157,28 @@ const topics = site.features.topics ? postTopics(post) : [];
     heading.scrollIntoView({ block: 'start' });
   });
 
-  // Owner-only: collapse posts Max 👎'd or marked read to just their header.
-  // State is cached in localStorage (instant + offline/PWA), refreshed from /api/collapsed.
-  // FeedbackButtons (post page) and the feed's 「标记已读」 button update the same caches.
-  const TOKEN_KEY = 'reading-vote-token';
-  const KEYS = { disliked: 'reading-disliked', read: 'reading-read' } as const;
-  const readSet = (k: string): Set<string> => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(k) || '[]'));
-    } catch {
-      return new Set();
-    }
-  };
+  // Owner-only (features.feedback): 「标记已读」 and 「不感兴趣」 collapse a post to its header.
+  // The cached marks apply at once (also offline), then /api/collapsed refreshes them.
   const applyCollapsed = () => {
-    const disliked = readSet(KEYS.disliked);
-    const read = readSet(KEYS.read);
+    const notInterested = cachedSlugs(CACHE.notInterested);
+    const read = cachedSlugs(CACHE.read);
     document.querySelectorAll<HTMLElement>('.entry[data-slug]').forEach((el) => {
       const slug = el.dataset.slug!;
-      const reason = disliked.has(slug) ? 'disliked' : read.has(slug) ? 'read' : '';
-      el.classList.toggle('entry--collapsed', Boolean(reason));
       const note = el.querySelector<HTMLElement>('.entry-collapsed-note');
-      if (note) note.textContent = reason === 'disliked' ? note.dataset.noteDisliked! : reason ? note.dataset.noteRead! : '';
-      el.querySelector<HTMLElement>('[data-markread]')?.removeAttribute('hidden');
+      const text = notInterested.has(slug) ? note?.dataset.noteNotInterested : read.has(slug) ? note?.dataset.noteRead : '';
+      el.classList.toggle('entry--collapsed', Boolean(text));
+      if (note) note.textContent = text ?? '';
+      el.querySelectorAll('[data-mark]').forEach((b) => b.removeAttribute('hidden'));
     });
   };
-  const token = localStorage.getItem(TOKEN_KEY);
-  if (token && document.querySelector('.entry[data-owner-collapse]')) {
+  if (ownerToken() && document.querySelector('.entry [data-mark]')) {
     applyCollapsed();
-    fetch('/api/collapsed', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
+    fetch('/api/collapsed', { headers: { Authorization: `Bearer ${ownerToken()}` }, cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => {
         if (!Array.isArray(d?.disliked) || !Array.isArray(d?.read)) return;
-        localStorage.setItem(KEYS.disliked, JSON.stringify(d.disliked));
-        localStorage.setItem(KEYS.read, JSON.stringify(d.read));
+        localStorage.setItem(CACHE.notInterested, JSON.stringify(d.disliked));
+        localStorage.setItem(CACHE.read, JSON.stringify(d.read));
         applyCollapsed();
       })
       .catch(() => {});
@@ -184,30 +187,20 @@ const topics = site.features.topics ? postTopics(post) : [];
     window.addEventListener('pageshow', (e) => e.persisted && applyCollapsed());
     document.addEventListener('click', async (e) => {
       const target = e.target as Element | null;
-      // 「标记已读」 in the feed: save, then collapse this entry.
-      const btn = target?.closest<HTMLButtonElement>('[data-markread]');
+      // A mark in the feed: save, then collapse this entry.
+      const btn = target?.closest<HTMLButtonElement>('[data-mark]');
       if (btn) {
-        const slug = btn.closest<HTMLElement>('.entry')?.dataset.slug;
-        if (!slug) return;
+        const current = btn.closest<HTMLElement>('.entry');
+        if (!current) return;
         btn.disabled = true;
-        const r = await fetch(`/api/read?slug=${encodeURIComponent(slug)}`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ read: true }),
-        }).catch(() => null);
+        const { ok } = await saveMark(current.dataset, Number(btn.dataset.mark) as Mark);
         btn.disabled = false;
-        if (!r?.ok) {
-          btn.textContent = `${btn.textContent?.replace(/（.*$/, '')}（失败）`;
-          return;
-        }
-        const set = readSet(KEYS.read);
-        set.add(slug);
-        localStorage.setItem(KEYS.read, JSON.stringify([...set]));
+        btn.textContent = `${btn.dataset.label}${ok ? '' : '（失败）'}`;
+        if (!ok) return;
         applyCollapsed();
         // Jump to the start of the next entry (scroll-margin-top keeps it below the header).
         // If it isn't loaded yet, scroll to the infinite-feed sentinel so it loads.
-        const current = btn.closest<HTMLElement>('.entry');
-        let next = current?.nextElementSibling as HTMLElement | null;
+        let next = current.nextElementSibling as HTMLElement | null;
         while (next && !next.matches('.entry, [data-sentinel]')) next = next.nextElementSibling as HTMLElement | null;
         if (next) {
           // Wait one frame so the collapse (and scroll anchoring) has settled, then scroll to
@@ -305,7 +298,7 @@ const topics = site.features.topics ? postTopics(post) : [];
   .entry-collapsed-note {
     display: none;
   }
-  .entry-markread {
+  .entry-mark {
     padding: 0.75rem 0;
     border: 0;
     background: none;
@@ -313,14 +306,14 @@ const topics = site.features.topics ? postTopics(post) : [];
     font: inherit;
     cursor: pointer;
   }
-  .entry-markread:hover {
+  .entry-mark:hover {
     color: var(--ink);
     text-decoration: underline;
   }
-  .entry-markread[hidden] {
+  .entry-mark[hidden] {
     display: none;
   }
-  /* 👎'd by the owner: header only (number, meta, title). Post page is unchanged. */
+  /* Marked by the owner: header only (number, meta, title). Post page is unchanged. */
   .entry.entry--collapsed {
     margin-top: 3rem;
     cursor: pointer;

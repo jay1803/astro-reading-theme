@@ -27,7 +27,7 @@ import sitemap from '@astrojs/sitemap';
  *           `sep: true` draws a faint divider before a tab (sibling sites after the main site's tabs).
  *           The site's own `nav`, RSS and theme toggle stay on the right. `name` still names the site in
  *           <title>, the home page, manifest and RSS.
- * @property {{stats?:boolean, tags?:boolean, series?:boolean, topics?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean, markRead?:boolean}} [features]
+ * @property {{stats?:boolean, tags?:boolean, series?:boolean, topics?:boolean, category?:boolean, author?:boolean, domain?:boolean, listen?:boolean|'cloud', feedback?:boolean}} [features]
  *           stats page; tags = /tags/ index + per-tag feeds + tag links on entries (frontmatter `tags: string[]`);
  *           series = ordered `series`/`seriesOrder` frontmatter: /series/ index, per-series TOC, chapter nav on posts
  *           (optional `series: { [name]: { author, source, total, description, firstOrder } }` config);
@@ -36,8 +36,8 @@ import sitemap from '@astrojs/sitemap';
  *           (optional `topics: { [name]: { author, source, description, aliases } }` config);
  *           category/author/domain browse pages; read-aloud on post pages (true = browser voices,
  *           'cloud' = neural voice via the site's `POST /api/tts`, see ListenCloud.astro);
- *           feedback = owner-only 👍/👎; markRead = owner-only 「标记已读」 that collapses posts in the feed.
- *           Server side for listen:'cloud' / feedback / markRead: re-export `continuum/server/*`
+ *           feedback = owner-only 「标记已读」 (interested) and 「不感兴趣」; both collapse the post in the feed.
+ *           Server side for listen:'cloud' / feedback: re-export `continuum/server/*`
  *           from the site's `functions/api/` (see server/README.md).
  * @property {{cookie:string, domain:string}} [sharedTheme]  Share the light/dark choice with other sites on the same
  *           parent domain: a cookie named `cookie` on `domain` (e.g. { cookie: 'maxos-theme', domain: 'maxoxo.me' })
@@ -76,7 +76,7 @@ export function resolveConfig(user) {
     ...user,
     agents: { sitemap: true, robots: true, llms: true, markdown: true, ...(user.agents ?? {}) },
     dek: [user.dek ?? user.description ?? []].flat().filter(Boolean),
-    features: { stats: false, tags: false, series: false, topics: false, category: true, author: true, domain: true, listen: true, feedback: false, markRead: false, ...(user.features ?? {}) },
+    features: { stats: false, tags: false, series: false, topics: false, category: true, author: true, domain: true, listen: true, feedback: false, ...(user.features ?? {}) },
   };
 }
 

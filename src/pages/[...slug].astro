@@ -170,10 +170,8 @@ const article = articleStructuredData(site, { ...post.data, tags: post.data.tags
         )
       }
       {
-        (site.features.feedback || site.features.markRead) && (
+        site.features.feedback && (
           <FeedbackButtons
-            vote={site.features.feedback}
-            read={site.features.markRead}
             slug={post.id}
             title={post.data.title}
             source={post.data.source}
