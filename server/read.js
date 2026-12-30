@@ -1,3 +1,4 @@
+// Kept for pages opened before v0.11.0; current pages save both marks through /api/vote.
 // GET  /api/read?slug=…  → { read: true|false }
 // POST /api/read?slug=…  body { read: true|false }. Owner-only.
 import { unauthorized, json } from './auth.js';

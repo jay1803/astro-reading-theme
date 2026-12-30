@@ -80,6 +80,8 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
 }
 
 <script>
+  import { CACHE } from '../lib/marks';
+
   const bar = document.querySelector<HTMLElement>('[data-feedbar]');
   if (bar) {
     const toggle = bar.querySelector<HTMLButtonElement>('[data-bar-toggle]')!;
@@ -165,14 +167,14 @@ const label = items.length < total ? t.barLoaded(items.length, total) : t.barTot
           ? (bar.dataset.loadedTpl ?? '').replace('{a}', loaded.toLocaleString()).replace('{n}', total.toLocaleString())
           : bar.dataset.totalLabel ?? '';
     };
-    // Tell posts the owner has 👎'd or marked read (same caches the feed uses) from unread ones.
+    // Tell posts the owner has marked, either way (same caches the feed uses) from unread ones.
     // Other visitors have no read state, so their list stays plain.
     const markCollapsed = () => {
       const owner = Boolean(localStorage.getItem('reading-vote-token'));
       list.classList.toggle('has-read-state', owner);
       if (!owner) return;
       const set = new Set<string>();
-      for (const k of ['reading-disliked', 'reading-read']) {
+      for (const k of Object.values(CACHE)) {
         try {
           JSON.parse(localStorage.getItem(k) || '[]').forEach((s: string) => set.add(`p-${s}`));
         } catch {}
